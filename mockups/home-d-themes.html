@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="th" data-theme="ember" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — แบบ D · 4 Theme</title>
+<style>
+/* ===== Theme 1: Ember — ส้มอุ่น สะอาด ขอบมน ===== */
+[data-theme=ember]{
+  --bg:#fffaf7; --bar:#ffffff; --card:#ffffff; --sunk:#fff1ea; --line:#f1ded4; --line-strong:#e0c3b5;
+  --fg:#2a1a14; --fg2:#6f5a51; --pri:#ee5a24; --on-pri:#fff; --pri-soft:#ffe6da; --on-pri-soft:#8a2c08;
+  --ok:#14803c; --ok-c:#dcf5e3; --err:#d02b2b; --err-c:#fde2e2; --info:#1f6fd1; --info-c:#e0edff; --warn:#a35b00; --warn-c:#fff0d6; --idle:#efe4de; --on-idle:#6f5a51;
+  --r-card:18px; --r-btn:999px; --r-in:999px; --shadow:0 1px 2px rgba(80,30,10,.06),0 4px 14px rgba(80,30,10,.05);
+  --font:"Sarabun","Noto Sans Thai","Segoe UI",system-ui,sans-serif; --hero:color-mix(in srgb,var(--pri-soft) 55%,var(--card));
+}
+[data-theme=ember][data-mode=dark]{
+  --bg:#17110e; --bar:#1f1713; --card:#231a16; --sunk:#2c211c; --line:#3a2c25; --line-strong:#57433a;
+  --fg:#f6e8e1; --fg2:#c4ada3; --pri:#ff8150; --on-pri:#2a0d00; --pri-soft:#4a2414; --on-pri-soft:#ffd2bf;
+  --ok:#6fd896; --ok-c:#123d22; --err:#ff8a80; --err-c:#4b1515; --info:#8ab8ff; --info-c:#152f55; --warn:#ffc266; --warn-c:#45300c; --idle:#33271f; --on-idle:#c4ada3;
+  --shadow:none;
+}
+
+/* ===== Theme 2: Studio — กรมท่า/คราม แบบเครื่องมือมืออาชีพ ===== */
+[data-theme=studio]{
+  --bg:#f5f6fa; --bar:#ffffff; --card:#ffffff; --sunk:#eef0f7; --line:#e2e5ef; --line-strong:#c9cee0;
+  --fg:#151a2d; --fg2:#5b6280; --pri:#4f46e5; --on-pri:#fff; --pri-soft:#e8e7ff; --on-pri-soft:#3128a8;
+  --ok:#0f8a5f; --ok-c:#d9f5ea; --err:#d43a4b; --err-c:#fde4e7; --info:#4f46e5; --info-c:#e8e7ff; --warn:#a15c07; --warn-c:#fdf0d8; --idle:#eceef5; --on-idle:#5b6280;
+  --r-card:12px; --r-btn:8px; --r-in:8px; --shadow:0 1px 2px rgba(20,25,60,.06);
+  --font:"Noto Sans Thai","Segoe UI","Leelawadee UI",system-ui,sans-serif; --hero:var(--card);
+}
+[data-theme=studio][data-mode=dark]{
+  --bg:#0e1120; --bar:#13172a; --card:#171c31; --sunk:#1d2340; --line:#262d4a; --line-strong:#38406a;
+  --fg:#e7e9f6; --fg2:#9aa1c2; --pri:#8b85ff; --on-pri:#120f4d; --pri-soft:#272466; --on-pri-soft:#d6d3ff;
+  --ok:#4fd6a0; --ok-c:#0f3a2b; --err:#ff8592; --err-c:#4a1621; --info:#8b85ff; --info-c:#272466; --warn:#f6bf63; --warn-c:#43310d; --idle:#20264a; --on-idle:#9aa1c2;
+  --shadow:none;
+}
+
+/* ===== Theme 3: Mint — เขียวมิ้นต์ สดชื่น เป็นมิตร ===== */
+[data-theme=mint]{
+  --bg:#f3faf7; --bar:#ffffff; --card:#ffffff; --sunk:#e6f4ee; --line:#d5eae1; --line-strong:#b3d6c8;
+  --fg:#10261f; --fg2:#4d6b60; --pri:#0d9488; --on-pri:#fff; --pri-soft:#d4f3ee; --on-pri-soft:#075e57;
+  --ok:#0d9488; --ok-c:#d4f3ee; --err:#e0444f; --err-c:#fde3e5; --info:#2563eb; --info-c:#e0eaff; --warn:#b26a00; --warn-c:#fff1d6; --idle:#e5efeb; --on-idle:#4d6b60;
+  --r-card:22px; --r-btn:14px; --r-in:14px; --shadow:0 2px 10px rgba(10,80,60,.06);
+  --font:"Sarabun","Noto Sans Thai","Segoe UI",system-ui,sans-serif; --hero:linear-gradient(135deg,#d4f3ee,#ffffff 70%);
+}
+[data-theme=mint][data-mode=dark]{
+  --bg:#0b1915; --bar:#0f201b; --card:#12261f; --sunk:#173128; --line:#1f3a31; --line-strong:#2e5546;
+  --fg:#dff5ec; --fg2:#93b8aa; --pri:#2dd4bf; --on-pri:#032a26; --pri-soft:#0f3f39; --on-pri-soft:#b8f5ec;
+  --ok:#2dd4bf; --ok-c:#0f3f39; --err:#ff8b92; --err-c:#4a161b; --info:#8db4ff; --info-c:#172d57; --warn:#f6c065; --warn-c:#41300c; --idle:#183129; --on-idle:#93b8aa;
+  --shadow:none; --hero:linear-gradient(135deg,#0f3f39,#12261f 70%);
+}
+
+/* ===== Theme 4: Mono — ขาวดำ คม เน้นตัวเลข + สีเน้นเหลืองมะนาว ===== */
+[data-theme=mono]{
+  --bg:#ffffff; --bar:#ffffff; --card:#ffffff; --sunk:#f4f4f2; --line:#e6e6e3; --line-strong:#111111;
+  --fg:#111111; --fg2:#666661; --pri:#111111; --on-pri:#ffffff; --pri-soft:#e9fb7a; --on-pri-soft:#111111;
+  --ok:#111111; --ok-c:#e9fb7a; --err:#e5341d; --err-c:#ffe1db; --info:#111111; --info-c:#f0f0ee; --warn:#111111; --warn-c:#f0f0ee; --idle:#f0f0ee; --on-idle:#666661;
+  --r-card:4px; --r-btn:4px; --r-in:4px; --shadow:none;
+  --font:"Segoe UI","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif; --hero:var(--card);
+}
+[data-theme=mono][data-mode=dark]{
+  --bg:#0c0c0c; --bar:#0c0c0c; --card:#141414; --sunk:#1b1b1b; --line:#2a2a2a; --line-strong:#f2f2f2;
+  --fg:#f2f2f2; --fg2:#9a9a95; --pri:#e9fb7a; --on-pri:#111111; --pri-soft:#e9fb7a; --on-pri-soft:#111111;
+  --ok:#e9fb7a; --ok-c:#2b3108; --err:#ff6b55; --err-c:#3e130c; --info:#f2f2f2; --info-c:#222; --warn:#f2f2f2; --warn-c:#222; --idle:#1f1f1f; --on-idle:#9a9a95;
+}
+[data-theme=mono] .title,[data-theme=mono] h2{letter-spacing:-.01em}
+[data-theme=mono] .d-run{border:1.5px solid var(--line-strong)!important}
+[data-theme=mono] table.d{border:1.5px solid var(--line-strong)}
+[data-theme=mono] .steps i{border-radius:0}
+[data-theme=mono] .stat b{font-size:30px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--font)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+.switcher{position:sticky;top:0;z-index:20;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7;display:inline-flex;gap:6px;align-items:center}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .sw{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.3)}
+.switcher .desc{margin-left:auto;font-size:13px;opacity:.75}
+.switcher .mode{border:1px solid #555}
+
+.appbar{position:sticky;top:44px;z-index:5;background:var(--bar);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:10px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:calc(var(--r-card) * .6);background:var(--pri);color:var(--on-pri);display:grid;place-items:center;font-weight:700}
+.brand h1{font-size:19px;font-weight:600;margin:0;line-height:1.2}
+.brand small{color:var(--fg2);font-size:12.5px}
+.nav{display:flex;gap:4px}
+.nav span{padding:7px 16px;border-radius:var(--r-btn);color:var(--fg2);font-weight:500;cursor:pointer}
+.nav span.on{background:var(--pri-soft);color:var(--on-pri-soft)}
+.flow{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r-btn);padding:4px 12px;font-size:14px;min-height:34px;color:var(--fg2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px color-mix(in srgb,#22c55e 25%,transparent)}
+.iconbtn{border:0;background:transparent;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--fg2);font-size:18px}
+
+main{max-width:1240px;margin:0 auto;padding:22px 24px 110px}
+
+.btn{border:0;border-radius:var(--r-btn);padding:9px 20px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:filter .15s}
+.btn:hover{filter:brightness(1.06)}
+.btn.sm{padding:6px 14px;font-size:14px}
+.filled{background:var(--pri);color:var(--on-pri)}
+.tonal{background:var(--pri-soft);color:var(--on-pri-soft)}
+.outlined{background:transparent;border:1px solid var(--line-strong);color:var(--fg)}
+.more{border:0;background:transparent;border-radius:var(--r-btn);width:32px;height:32px;cursor:pointer;color:var(--fg2);font-size:18px;line-height:1}
+.more:hover{background:var(--sunk)}
+.badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:var(--r-btn);white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-pending{background:var(--idle);color:var(--on-idle)}
+.b-queued{background:var(--warn-c);color:var(--warn)}
+.b-running{background:var(--info-c);color:var(--info)}
+.b-done{background:var(--ok-c);color:var(--ok)}
+.b-failed{background:var(--err-c);color:var(--err)}
+.thumb{border-radius:calc(var(--r-card) * .65);display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--fg2)}
+.err{font-size:13px;color:var(--err)}
+.steps{display:flex;gap:3px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--idle)}
+.steps i.ok{background:var(--ok)} .steps i.now{background:var(--info);animation:p 1.2s infinite} .steps i.bad{background:var(--err)}
+[data-theme=mono][data-mode=light] .steps i.ok{background:#111}
+@keyframes p{50%{opacity:.35}}
+.steplabels{display:flex;gap:3px;font-size:11px;color:var(--fg2)}
+.steplabels span{flex:1;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.paste{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-in);padding:6px 6px 6px 18px;box-shadow:var(--shadow)}
+.paste input{flex:1;border:0;background:transparent;outline:0;min-width:0;padding:6px 0}
+h2{font-size:18px;font-weight:600;margin:0}
+.sectionhead{display:flex;align-items:center;gap:10px;margin:22px 0 10px}
+.sectionhead .n{color:var(--fg2);font-size:14px}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{padding:12px 16px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.stat b{font-size:26px;font-weight:700;line-height:1.1}
+.stat.on{outline:2px solid var(--pri);outline-offset:-1px}
+.stat .meta{display:flex;gap:6px;align-items:center}
+.stat .meta::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+
+.d-hero{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.d-run{padding:14px;display:flex;gap:14px;align-items:center;border-color:color-mix(in srgb,var(--info) 45%,var(--line));background:var(--hero)}
+.d-run .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.d-next{padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px;border-style:dashed;box-shadow:none;background:transparent}
+.d-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0 10px}
+.d-toolbar input[type=search]{border:1px solid var(--line-strong);border-radius:var(--r-in);padding:7px 14px;background:var(--card);width:240px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-btn);overflow:hidden;background:var(--card)}
+.seg button{border:0;border-right:1px solid var(--line);background:transparent;padding:6px 14px;cursor:pointer;font-size:14px;color:var(--fg2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--pri-soft);color:var(--on-pri-soft);font-weight:600}
+.tablecard{overflow:hidden;padding:0}
+table.d{width:100%;border-collapse:collapse}
+table.d th{text-align:left;font-size:13px;font-weight:600;color:var(--fg2);padding:10px 12px;background:var(--sunk)}
+table.d td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle;font-size:14px}
+table.d tr:hover td{background:color-mix(in srgb,var(--sunk) 60%,transparent)}
+table.d tr.sel td{background:color-mix(in srgb,var(--pri-soft) 55%,transparent)}
+table.d .prod{display:flex;gap:10px;align-items:center;min-width:0}
+table.d .prod .title{max-width:340px}
+table.d .stepcell{width:190px}
+input[type=checkbox]{accent-color:var(--pri);width:16px;height:16px}
+.selectbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:var(--r-card);padding:10px 12px 10px 20px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:10}
+.selectbar .btn{background:transparent;color:inherit}
+.selectbar .btn.go{background:var(--pri);color:var(--on-pri)}
+[data-theme=mono][data-mode=light] .selectbar .btn.go{background:var(--pri-soft);color:#111}
+</style>
+</head>
+<body>
+
+<div class="switcher" role="group" aria-label="เลือก Theme">
+  <b>Theme</b>
+  <button data-t="ember"><span class="sw" style="background:#ee5a24"></span>1 · Ember</button>
+  <button data-t="studio"><span class="sw" style="background:#4f46e5"></span>2 · Studio</button>
+  <button data-t="mint"><span class="sw" style="background:#0d9488"></span>3 · Mint</button>
+  <button data-t="mono"><span class="sw" style="background:#e9fb7a"></span>4 · Mono</button>
+  <button class="mode" id="mode">☀ สว่าง</button>
+  <span class="desc" id="desc"></span>
+</div>
+
+<header class="appbar">
+  <div class="brand"><div class="logo">S</div><div><h1>ShopFlowV1</h1><small>ลิงก์ Shopee → คลิปรีวิว AI</small></div></div>
+  <nav class="nav"><span class="on">สร้างวิดีโอ</span><span>รอโพสต์</span><span>ประวัติ</span><span>ตั้งค่า</span></nav>
+  <div class="flow"><span class="dot"></span>Flow พร้อมใช้งาน</div>
+  <button class="iconbtn" title="Log" aria-label="Log">≡</button>
+</header>
+
+<main>
+  <form class="paste" onsubmit="return false">
+    <span aria-hidden="true">🔗</span><input placeholder="วางลิงก์ Shopee (หลายลิงก์ได้ ระบบแยกให้เอง)">
+    <label class="meta" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" checked> เริ่มทันที</label>
+    <button class="btn filled">＋ เพิ่มเข้าคิว</button>
+  </form>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="sectionhead"><h2>กำลังทำตอนนี้</h2><span class="n">2 / 3 ช่อง</span><span style="flex:1"></span><button class="btn outlined sm">⏸ หยุดคิว</button></div>
+  <div class="d-hero" id="d-hero"></div>
+
+  <div class="d-toolbar">
+    <div class="seg" id="d-seg"></div>
+    <input type="search" placeholder="ค้นหาชื่อสินค้า / เลขออเดอร์">
+    <span style="flex:1"></span>
+    <button class="btn tonal sm">↻ ลองใหม่ที่ไม่สำเร็จ (1)</button>
+    <button class="btn filled sm">▶ เริ่มทั้งหมด (3)</button>
+  </div>
+  <div class="card tablecard">
+    <table class="d">
+      <thead><tr><th style="width:40px"><input type="checkbox" aria-label="เลือกทั้งหมด" id="all"></th><th>สินค้า</th><th>สถานะ</th><th>ความคืบหน้า</th><th>อัปเดต</th><th style="text-align:right">จัดการ</th></tr></thead>
+      <tbody id="d-rows"></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="selectbar" id="selectbar" hidden>
+  <b style="font-weight:600;margin-right:6px">เลือก 2 งาน</b>
+  <button class="btn sm">ลบ</button>
+  <button class="btn sm" id="clear">ยกเลิกเลือก</button>
+  <button class="btn sm go">▶ เริ่มที่เลือก</button>
+</div>
+
+<script>
+const STEPS=["ข้อมูล","โปรเจกต์","รูป","คลิป 1","คลิป 2","รวม"];
+const LABEL={pending:"รอกดเริ่ม",queued:"รอคิว",running:"กำลังทำ",done:"เสร็จแล้ว",failed:"ไม่สำเร็จ"};
+const PALETTES={
+  ember:["#ee5a24","#f59e0b","#e11d48","#c2410c","#d97706","#be123c","#ea580c","#b45309"],
+  studio:["#4f46e5","#0ea5e9","#7c3aed","#2563eb","#6366f1","#0891b2","#8b5cf6","#1d4ed8"],
+  mint:["#0d9488","#10b981","#0891b2","#059669","#14b8a6","#0e7490","#16a34a","#0f766e"],
+  mono:["#111","#3a3a3a","#5a5a5a","#222","#444","#2c2c2c","#666","#1a1a1a"],
+};
+const DESC={
+  ember:"ส้มอุ่น ขอบมนเต็ม ปุ่มแคปซูล · ดูเป็นมิตร เข้ากับสินค้า Shopee",
+  studio:"ครามบนเทาอมฟ้า ขอบมนน้อย · ดูเป็นเครื่องมือมืออาชีพ อ่านตารางง่าย",
+  mint:"เขียวมิ้นต์ ขอบมนมาก การ์ดกำลังทำมีไล่สีอ่อน · สดชื่น ไม่ล้าตา",
+  mono:"ขาวดำ มุมคม เน้นสีมะนาวเฉพาะจุดสำคัญ · มินิมอล ดูแพง",
+};
+const jobs=[
+  {id:1,s:"running",t:"ที่ชาร์จไร้สาย 15W พับได้ ชาร์จเร็ว รองรับทุกรุ่น",o:"A1023",d:3,step:"กำลังสร้างคลิป 1 · ~1:40 นาที",ago:"เมื่อครู่",img:6},
+  {id:2,s:"running",t:"กระบอกน้ำเก็บความเย็น 900ml สแตนเลส 2 ชั้น",o:"A1024",d:4,step:"กำลังสร้างคลิป 2 ต่อจากคลิป 1",ago:"1 นาทีที่แล้ว",img:8},
+  {id:3,s:"queued",t:"พัดลมพกพา USB ปรับได้ 3 ระดับ",o:"A1025",d:1,ago:"2 นาทีที่แล้ว",img:5},
+  {id:4,s:"pending",t:"เคสโทรศัพท์กันกระแทก ใส iPhone 15",o:"A1026",d:1,ago:"5 นาทีที่แล้ว",img:7},
+  {id:5,s:"pending",t:"ไฟ LED เส้น 5 เมตร เปลี่ยนสีได้ รีโมท",o:"A1027",d:1,ago:"5 นาทีที่แล้ว",img:9},
+  {id:6,s:"pending",t:"กระเป๋าผ้าแคนวาส มินิมอล ใส่โน้ตบุ๊ก",o:"A1028",d:0,ago:"กำลังดึงข้อมูล…",img:0,loading:true},
+  {id:7,s:"failed",t:"หมอนรองคอเมมโมรี่โฟม เดินทาง",o:"A1019",d:4,err:"คลิป 2 · Flow คิวเต็ม",ago:"12 นาทีที่แล้ว",img:6},
+  {id:8,s:"done",t:"แก้วกาแฟเซรามิก พร้อมฝาไม้",o:"A1015",d:6,ago:"20 นาทีที่แล้ว",img:4},
+  {id:9,s:"done",t:"ร่มพับ 3 ตอน กัน UV อัตโนมัติ",o:"A1012",d:6,ago:"35 นาทีที่แล้ว",img:6},
+];
+const h=(tag,a={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(k==="class")n.className=v;else if(k==="style")n.style.cssText=v;else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v);}for(const k of kids.flat())if(k!=null&&k!==false)n.append(k);return n;};
+let theme="ember";
+const thumb=(j,size,font)=>h("div",{class:"thumb",style:`width:${size}px;height:${size}px;font-size:${font}px;background:${PALETTES[theme][j.id%8]}`},j.loading?"…":j.t.slice(0,1));
+const badge=j=>h("span",{class:`badge b-${j.s}`},LABEL[j.s]);
+function steps(j,labels){const w=h("div",{class:"steps"},STEPS.map((n,i)=>h("i",{title:n,class:i<j.d?"ok":i===j.d&&j.s==="running"?"now":i===j.d&&j.s==="failed"?"bad":""})));return labels?h("div",{},w,h("div",{class:"steplabels",style:"margin-top:3px"},STEPS.map(n=>h("span",{},n)))):w;}
+function primary(j){if(j.s==="pending")return h("button",{class:"btn filled sm"},"▶ เริ่ม");if(j.s==="failed")return h("button",{class:"btn filled sm"},"↻ ลองใหม่");if(j.s==="done")return h("button",{class:"btn tonal sm"},"▶ ดูคลิป");return h("button",{class:"btn outlined sm"},"ยกเลิก");}
+const more=()=>h("button",{class:"more",title:"ดูสินค้า · เปิดโฟลเดอร์ · ลบ","aria-label":"เมนูเพิ่มเติม"},"⋯");
+function updSel(){const boxes=[...document.querySelectorAll('#d-rows input')];const n=boxes.filter(b=>b.checked).length;boxes.forEach(b=>b.closest("tr").classList.toggle("sel",b.checked));document.getElementById("selectbar").hidden=!n;document.querySelector("#selectbar b").textContent=`เลือก ${n} งาน`;document.getElementById("all").checked=n===boxes.length;document.getElementById("all").indeterminate=n>0&&n<boxes.length;}
+
+function render(){
+  const stats=document.getElementById("stats");
+  stats.replaceChildren(...[["รอเริ่ม",3,"var(--on-idle)"],["กำลังทำ",3,"var(--info)"],["ไม่สำเร็จ",1,"var(--err)"],["เสร็จวันนี้",2,"var(--ok)"]].map(([l,n,c],i)=>h("div",{class:"card stat",style:`--c:${c}`},h("span",{class:"meta"},l),h("b",{},String(n)))));
+  document.getElementById("d-hero").replaceChildren(...jobs.filter(j=>j.s==="running").map(j=>h("article",{class:"card d-run"},thumb(j,72,24),h("div",{class:"body"},h("div",{style:"display:flex;gap:8px;align-items:center"},h("div",{class:"title",style:"flex:1"},j.t)),steps(j,true),h("div",{style:"display:flex;align-items:center;gap:8px"},h("span",{class:"meta",style:"flex:1"},j.step),h("button",{class:"btn outlined sm"},"ยกเลิก"))))),
+    h("article",{class:"card d-next"},h("div",{class:"meta"},"ว่าง 1 ช่อง"),h("div",{},"ถัดไป: ",h("b",{},"พัดลมพกพา USB")),h("div",{class:"meta"},"จะเริ่มเองเมื่อมีช่องว่าง")));
+  document.getElementById("d-seg").replaceChildren(...[["ทั้งหมด 7",1],["รอเริ่ม 3"],["ไม่สำเร็จ 1"],["เสร็จ 2"]].map(([l,on])=>h("button",{class:on?"on":""},l)));
+  document.getElementById("d-rows").replaceChildren(...jobs.filter(j=>j.s!=="running").map(j=>h("tr",{},
+    h("td",{},h("input",{type:"checkbox","aria-label":"เลือก",onchange:updSel})),
+    h("td",{},h("div",{class:"prod"},thumb(j,40,14),h("div",{style:"min-width:0"},h("div",{class:"title"},j.t),h("div",{class:"meta"},`#${j.o}${j.img?` · ${j.img} รูป`:""}`)))),
+    h("td",{},badge(j)),
+    h("td",{class:"stepcell"},steps(j),j.err?h("div",{class:"err",style:"font-size:12px;margin-top:3px"},j.err):h("div",{class:"meta",style:"font-size:12px;margin-top:3px"},j.s==="done"?"ครบ 6 ขั้น":`${j.d}/6`)),
+    h("td",{class:"meta"},j.ago),
+    h("td",{style:"text-align:right;white-space:nowrap"},more(),primary(j)))));
+  updSel();
+}
+document.getElementById("all").addEventListener("change",e=>{document.querySelectorAll("#d-rows input").forEach(b=>b.checked=e.target.checked);updSel();});
+document.getElementById("clear").addEventListener("click",()=>{document.querySelectorAll("#d-rows input").forEach(b=>b.checked=false);updSel();});
+
+function setTheme(t){theme=t;document.documentElement.dataset.theme=t;for(const b of document.querySelectorAll("[data-t]"))b.setAttribute("aria-pressed",String(b.dataset.t===t));document.getElementById("desc").textContent=DESC[t];render();try{location.hash=t+"-"+document.documentElement.dataset.mode;}catch{}}
+for(const b of document.querySelectorAll("[data-t]"))b.addEventListener("click",()=>setTheme(b.dataset.t));
+const modeBtn=document.getElementById("mode");
+function setMode(m){document.documentElement.dataset.mode=m;modeBtn.textContent=m==="dark"?"☾ มืด":"☀ สว่าง";try{location.hash=theme+"-"+m;}catch{}}
+modeBtn.addEventListener("click",()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
+const [ht,hm]=location.hash.slice(1).split("-");
+setMode(hm==="dark"?"dark":"light");
+setTheme(PALETTES[ht]?ht:"ember");
+</script>
+</body>
+</html>

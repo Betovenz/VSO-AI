@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == "admin";
+    }
+
+    match /admins/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /licenses/{licenseId} {
+      // TikTok Manager uses the serial as the license key, so it must be able
+      // to read the license document and sync only its saved UDID channels.
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["channels"]);
+    }
+
+    // ===== ใหม่: เพจ Facebook ของแต่ละโค้ด (ShopFlowV1) =====
+    // เอกสาร licensePages/{serial} เก็บรายการเพจที่เข้ารหัสแล้ว
+    // อ่าน/เขียนได้เฉพาะคนที่รู้โค้ด และโค้ดนั้นยัง active + ยังไม่หมดอายุ
+    match /licensePages/{serial} {
+      function licenseActive() {
+        let lic = get(/databases/$(database)/documents/licenses/$(serial)).data;
+        return lic.status == "active"
+          && (!("expiresAt" in lic) || lic.expiresAt == null || lic.expiresAt > request.time);
+      }
+      allow get: if licenseActive() || isAdmin();
+      allow create, update: if licenseActive()
+        && request.resource.data.keys().hasOnly(["v", "data", "count", "updatedAt"])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 300000;
+      allow list, delete: if isAdmin();
+    }
+  }
+}

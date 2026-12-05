@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — หน้าตั้งค่า 4 แบบ</title>
+<style>
+:root{
+  --primary:#ee5a24; --on-primary:#fff; --pc:#ffe6da; --on-pc:#8a2c08;
+  --bg:#fffaf7; --card:#fff; --s2:#fff1ea; --s3:#efe4de; --fg:#2a1a14; --fg2:#6f5a51; --line:#f1ded4; --line2:#e0c3b5;
+  --ok:#14803c; --ok-c:#dcf5e3; --err:#d02b2b; --err-c:#fde2e2; --info:#1f6fd1; --info-c:#e0edff; --warn:#a35b00; --warn-c:#fff0d6;
+  --shadow:0 1px 2px rgba(80,30,10,.06),0 4px 14px rgba(80,30,10,.05); --r:18px; --pill:999px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --primary:#ff8150; --on-primary:#2a0d00; --pc:#4a2414; --on-pc:#ffd2bf;
+  --bg:#17110e; --card:#231a16; --s2:#2c211c; --s3:#33271f; --fg:#f6e8e1; --fg2:#c4ada3; --line:#3a2c25; --line2:#57433a;
+  --ok:#6fd896; --ok-c:#123d22; --err:#ff8a80; --err-c:#4b1515; --info:#8ab8ff; --info-c:#152f55; --warn:#ffc266; --warn-c:#45300c; --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Sarabun","Noto Sans Thai","Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.switcher{position:sticky;top:0;z-index:20;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .desc{margin-left:auto;font-size:13px;opacity:.75;min-width:0}
+.appbar{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:10px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700}
+.brand h1{font-size:19px;font-weight:600;margin:0;line-height:1.2}.brand small{color:var(--fg2);font-size:12.5px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}.nav span{padding:7px 16px;border-radius:var(--pill);color:var(--fg2);font-weight:500}
+.nav span.on{background:var(--pc);color:var(--on-pc)}
+.flow{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--pill);padding:4px 12px;font-size:14px;color:var(--fg2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none}
+main{max-width:1200px;margin:0 auto;padding:22px 24px 100px}
+.btn{border:0;border-radius:var(--pill);padding:9px 20px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sm{padding:6px 14px;font-size:14px}
+.filled{background:var(--primary);color:var(--on-primary)}
+.tonal{background:var(--pc);color:var(--on-pc)}
+.outlined{background:transparent;border:1px solid var(--line2);color:var(--fg)}
+.danger{color:var(--err)!important;border-color:var(--err)!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+h2{font-size:18px;font-weight:600;margin:0}
+h3{font-size:15px;font-weight:600;margin:0}
+.meta{font-size:13px;color:var(--fg2)}
+.grow{flex:1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{display:grid;gap:6px;margin-top:14px;max-width:560px}
+.field label,.field .lbl{font-weight:600;font-size:14px}
+.field small{color:var(--fg2);font-size:12.5px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+.switch{display:flex;gap:12px;align-items:center;margin-top:14px;cursor:pointer}
+.track{width:44px;height:26px;border-radius:13px;background:var(--primary);position:relative;flex:none}
+.track::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.tag{font-size:12px;padding:2px 10px;border-radius:var(--pill);background:var(--s3);color:var(--fg2);font-weight:600}
+.tag.ok{background:var(--ok-c);color:var(--ok)} .tag.warn{background:var(--warn-c);color:var(--warn)} .tag.info{background:var(--info-c);color:var(--info)}
+.prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px;max-width:560px}
+.prov label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line2);border-radius:12px;padding:8px 10px;cursor:pointer;font-size:14px}
+.prov label.on{border-color:var(--primary);background:color-mix(in srgb,var(--pc) 45%,var(--card))}
+.prov input{accent-color:var(--primary);margin-top:4px}
+.prov small{display:block;color:var(--fg2);font-size:12px}
+.testout{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--ok-c);font-size:13.5px;white-space:pre-wrap;max-width:560px}
+.folder{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);max-width:560px;margin-top:12px}
+.folder b{font-weight:600}
+.sec-head{display:flex;gap:10px;align-items:center}
+.sec-desc{margin:4px 0 0;color:var(--fg2);font-size:14px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.scene{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.scene:first-of-type{border-top:0;margin-top:4px}
+
+/* A: sidebar */
+.a-wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.a-nav{position:sticky;top:60px;display:flex;flex-direction:column;gap:2px;padding:8px}
+.a-nav button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:12px;cursor:pointer;display:flex;gap:10px;align-items:center;color:var(--fg2);font-weight:500}
+.a-nav button .ic{width:22px;text-align:center}
+.a-nav button.on{background:var(--pc);color:var(--on-pc);font-weight:600}
+.a-nav button .st{margin-left:auto;width:8px;height:8px;border-radius:50%}
+.a-panel{padding:22px 24px}
+.a-log{border-top:1px solid var(--line);margin:6px 4px 0;padding-top:6px}
+.savebar{position:sticky;bottom:0;margin:20px -24px -22px;padding:12px 24px;border-top:1px solid var(--line);background:var(--card);border-radius:0 0 var(--r) var(--r);display:flex;gap:8px;align-items:center}
+
+/* B: overview + 2-col cards */
+.b-status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.b-stat{padding:12px 14px;display:flex;gap:10px;align-items:center}
+.b-stat .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:17px}
+.b-stat b{display:block;font-size:14px}
+.b-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.b-card{padding:18px 20px}
+.b-card.wide{grid-column:1/-1}
+
+/* C: top tabs */
+.c-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.c-tabs button{border:0;background:transparent;padding:10px 16px;cursor:pointer;color:var(--fg2);font-weight:500;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.c-tabs button.on{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.c-panel{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.c-main{padding:22px 24px}
+.c-help{padding:18px;position:sticky;top:60px;font-size:14px}
+.c-help ol{padding-left:20px;margin:8px 0 0}
+.c-help li{margin:6px 0}
+
+/* D: setup checklist (accordion) */
+.d-hero{padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.d-ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--primary) 0 75%,var(--s3) 0);display:grid;place-items:center;flex:none}
+.d-ring span{width:50px;height:50px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700}
+.d-list{display:flex;flex-direction:column;gap:10px}
+.d-item{overflow:hidden}
+.d-item summary{list-style:none;display:flex;gap:14px;align-items:center;padding:14px 18px;cursor:pointer}
+.d-item summary::-webkit-details-marker{display:none}
+.d-item .chk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;font-size:14px}
+.d-item .chk.done{background:var(--ok-c);color:var(--ok)}
+.d-item .chk.todo{background:var(--warn-c);color:var(--warn)}
+.d-item .chk.opt{background:var(--s3);color:var(--fg2)}
+.d-item .chev{color:var(--fg2);transition:transform .15s}
+.d-item[open] .chev{transform:rotate(180deg)}
+.d-item .body{padding:0 18px 18px 60px;border-top:1px solid var(--line)}
+
+@media (max-width:900px){
+  .a-wrap,.c-panel{grid-template-columns:minmax(0,1fr)}
+  .a-nav{position:static;flex-direction:row;overflow-x:auto}
+  .a-nav button{white-space:nowrap}
+  .a-nav button .st{display:none}
+  .a-log{display:none}
+  .c-help{position:static}
+  .b-grid{grid-template-columns:minmax(0,1fr)}
+  .b-status{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .d-item .body{padding-left:18px}
+}
+</style>
+</head>
+<body>
+<div class="switcher" role="group" aria-label="เลือกแบบ">
+  <b>หน้าตั้งค่า</b>
+  <button data-v="A">A · เมนูซ้าย + ฟอร์ม</button>
+  <button data-v="B">B · ภาพรวม + การ์ด 2 คอลัมน์</button>
+  <button data-v="C">C · แท็บบน + คำแนะนำข้าง</button>
+  <button data-v="D">D · เช็กลิสต์ตั้งค่า</button>
+  <span class="desc" id="desc"></span>
+</div>
+<header class="appbar">
+  <div class="brand"><div class="logo">S</div><div><h1>ShopFlowV1</h1><small>ลิงก์ Shopee → คลิปรีวิว AI</small></div></div>
+  <nav class="nav"><span>สร้างวิดีโอ</span><span>รอโพสต์</span><span>ประวัติ</span><span class="on">ตั้งค่า</span></nav>
+  <div class="flow"><span class="dot"></span>Flow พร้อมใช้งาน</div>
+</header>
+<main>
+  <section id="v-A"></section>
+  <section id="v-B" hidden></section>
+  <section id="v-C" hidden></section>
+  <section id="v-D" hidden></section>
+</main>
+
+<script>
+/* ---- section bodies (shared by every layout) ---- */
+const S = {
+  run: { ic: "🎬", title: "การสร้างวิดีโอ", desc: "โมเดลและจำนวนงานที่ทำพร้อมกัน", status: ["ok", "Omni Flash · 2 งาน"], body: () => `
+    <div class="field"><label>โมเดลวิดีโอ</label><select><option>Omni Flash 10s (10+10 วิ)</option><option>Veo 3 Fast</option></select><small>ใช้กับงานที่ยังไม่เริ่มสร้างคลิป</small></div>
+    <div class="field" style="max-width:200px"><label>งานที่ทำพร้อมกัน</label><input type="number" value="2" min="1" max="10"><small>ทุกงานใช้แท็บ Flow เดียวกัน</small></div>
+    <label class="switch"><span class="track"></span><span>ใส่รายละเอียดสินค้าต่อท้าย prompt อัตโนมัติ</span></label>` },
+  ai: { ic: "✨", title: "AI คิดแคปชั่น", desc: "ผู้ให้บริการ AI, API Key และ prompt แคปชั่น", status: ["ok", "OpenRouter"], body: () => `
+    <div class="prov">
+      <label><input type="radio" name="p${Math.random()}"> <span>Google Gemini<small>aistudio.google.com</small></span></label>
+      <label><input type="radio" name="p${Math.random()}"> <span>OpenAI<small>platform.openai.com</small></span></label>
+      <label class="on"><input type="radio" checked> <span>OpenRouter<small>รวมหลายโมเดล</small></span></label>
+    </div>
+    <div class="field"><label>OpenRouter API Key</label><input type="password" value="sk-or-xxxxxxxx"></div>
+    <div class="field"><label>โมเดล</label><input type="text" value="google/gemini-2.5-flash"><small>ใช้ชื่อแบบ ผู้ให้บริการ/โมเดล</small></div>
+    <div class="field"><div class="row"><span class="lbl grow">Prompt สร้างแคปชั่น</span><span class="tag">ค่าเริ่มต้น</span></div><textarea rows="5">เขียนแคปชั่น Facebook Reels ภาษาไทย สั้น กระชับ ชวนซื้อ ใส่อีโมจิ 2-3 ตัว และแฮชแท็ก 3 อัน ลิงก์สินค้า: {{URL}}</textarea></div>
+    <div class="testout">✓ OpenRouter · google/gemini-2.5-flash\n\nร้อนแค่ไหนก็เอาอยู่ 🌬️ พัดลมพกพา USB ลมแรง 3 ระดับ\n#พัดลมพกพา #ของมันต้องมี</div>`,
+    actions: `<button class="btn tonal sm">ทดสอบสร้างแคปชั่น</button><button class="btn outlined sm">คืนค่า prompt</button>` },
+  fb: { ic: "f", title: "Facebook Page", desc: "เพจที่จะโพสต์ Reels และระยะห่างการโพสต์", status: ["ok", "เชื่อมแล้ว"], body: () => `
+    <div class="field"><label>Page ID</label><input type="text" value="102938475610293176"></div>
+    <div class="field"><label>Page Access Token</label><input type="password" value="EAAxxxxxxxx"><small>ต้องมีสิทธิ์ pages_manage_posts และ publish_video</small></div>
+    <div class="field" style="max-width:240px"><label>ห่างกันเมื่อโพสต์เป็นชุด (นาที)</label><input type="number" value="20"></div>
+    <div class="field"><label>หลังโพสต์สำเร็จ</label><select><option>ย้ายไป trash/ (ลบเองหลัง 24 ชม.)</option><option>ลบทันที</option></select></div>`,
+    actions: `<button class="btn tonal sm">ทดสอบเชื่อมเพจ</button><span class="tag ok">✓ ร้านของใช้น่ารัก</span>` },
+  folder: { ic: "📁", title: "โฟลเดอร์เก็บคลิป", desc: "ที่เซฟ .mp4 + .json สำหรับหน้ารอโพสต์", status: ["ok", "ShopFlowV1"], body: () => `
+    <div class="folder">📁 <b class="grow">ShopFlowV1</b><span class="tag ok">อนุญาตแล้ว</span><button class="btn outlined sm">เปลี่ยน</button></div>
+    <div class="folder">🗑️ <span class="grow">ถังขยะ (trash/) · 2 คลิป · ลบเองหลัง 24 ชม.</span><button class="btn outlined sm danger">ล้างตอนนี้</button></div>` , noSave: true },
+  prompts: { ic: "📝", title: "Prompt แต่ละฉาก", desc: "ฉาก 1 = คลิปแรกจากรูปสินค้า · ฉาก 2 = คลิปต่อ", status: ["", "ค่าเริ่มต้น"], body: () => `
+    <div class="scene"><div class="row"><h3 class="grow">ฉาก 1</h3><span class="tag">ค่าเริ่มต้น</span></div><textarea rows="4" style="margin-top:8px">A cinematic product review shot of {{product}}, warm studio lighting, slow push-in…</textarea></div>
+    <div class="scene"><div class="row"><h3 class="grow">ฉาก 2</h3><span class="tag warn">แก้ไขแล้ว</span></div><textarea rows="4" style="margin-top:8px">Continue the scene: a hand picks up the product and shows its key feature…</textarea></div>`,
+    actions: `<button class="btn outlined sm">คืนค่าเริ่มต้น</button>` },
+  backup: { ic: "💾", title: "สำรอง / ย้ายเครื่อง", desc: "บันทึกค่าทั้งหมดเป็นไฟล์ .json แล้วโหลดกลับได้", status: ["", "—"], body: () => `
+    <div class="actions" style="margin-top:12px"><button class="btn tonal sm">บันทึกค่าเป็น .json</button><button class="btn outlined sm">โหลดค่าจาก .json</button></div>
+    <p class="meta">ไฟล์จะอยู่ที่ Downloads/ShopFlowV1/ShopFlowV1-settings.json · ไม่รวม API Key</p>`, noSave: true },
+};
+const ORDER = ["run", "ai", "fb", "folder", "prompts", "backup"];
+const dotColor = (st) => st === "ok" ? "var(--ok)" : st === "warn" ? "var(--warn)" : "var(--line2)";
+const saveBtns = (k) => S[k].noSave ? (S[k].actions || "") : `${S[k].actions || ""}<span class="grow"></span><button class="btn filled sm">บันทึก</button>`;
+
+/* ---- A: sidebar + one section ---- */
+let aSel = "ai";
+function renderA() {
+  const s = S[aSel];
+  document.getElementById("v-A").innerHTML = `
+    <div class="a-wrap">
+      <nav class="card a-nav">${ORDER.map((k) => `<button data-k="${k}" class="${k === aSel ? "on" : ""}"><span class="ic">${S[k].ic}</span>${S[k].title}<span class="st" style="background:${dotColor(S[k].status[0])}"></span></button>`).join("")}
+        <div class="a-log"><button><span class="ic">≡</span>Log</button></div></nav>
+      <div class="card a-panel">
+        <div class="sec-head"><h2 class="grow">${s.ic} ${s.title}</h2><span class="tag ${s.status[0]}">${s.status[1]}</span></div>
+        <p class="sec-desc">${s.desc}</p>
+        ${s.body()}
+        <div class="savebar">${saveBtns(aSel)}</div>
+      </div>
+    </div>`;
+  document.querySelectorAll("#v-A .a-nav button[data-k]").forEach((b) => b.onclick = () => { aSel = b.dataset.k; renderA(); });
+}
+
+/* ---- B: status overview + 2-column cards ---- */
+function renderB() {
+  const stat = (ic, bg, fg, title, sub) => `<div class="card b-stat"><span class="ic" style="background:${bg};color:${fg}">${ic}</span><div><b>${title}</b><span class="meta">${sub}</span></div></div>`;
+  const card = (k, wide) => `<div class="card b-card${wide ? " wide" : ""}"><div class="sec-head"><h2 class="grow">${S[k].ic} ${S[k].title}</h2><span class="tag ${S[k].status[0]}">${S[k].status[1]}</span></div><p class="sec-desc">${S[k].desc}</p>${S[k].body()}<div class="actions">${saveBtns(k)}</div></div>`;
+  document.getElementById("v-B").innerHTML = `
+    <div class="b-status">
+      ${stat("●", "var(--ok-c)", "var(--ok)", "Flow", "ล็อกอินแล้ว")}
+      ${stat("✨", "var(--pc)", "var(--on-pc)", "AI แคปชั่น", "OpenRouter")}
+      ${stat("f", "var(--info-c)", "var(--info)", "Facebook", "ร้านของใช้น่ารัก")}
+      ${stat("📁", "var(--ok-c)", "var(--ok)", "โฟลเดอร์", "ShopFlowV1 · พร้อม")}
+    </div>
+    <div class="b-grid">${card("run")}${card("folder")}${card("ai")}${card("fb")}${card("prompts", true)}${card("backup", true)}</div>`;
+}
+
+/* ---- C: top tabs + help column ---- */
+const C_TABS = [["run", "การสร้างวิดีโอ"], ["ai", "AI แคปชั่น"], ["fb", "Facebook"], ["folder", "โฟลเดอร์"], ["prompts", "Prompt ฉาก"], ["backup", "สำรองข้อมูล"]];
+const HELP = {
+  ai: ["สมัครและสร้าง API Key ที่เว็บของผู้ให้บริการ", "วาง key แล้วเลือกโมเดล", "กด “ทดสอบสร้างแคปชั่น” ให้ขึ้น ✓ ก่อน", "กดบันทึก — แคปชั่นใหม่จะใช้ AI ตัวนี้"],
+  fb: ["เปิด Meta for Developers สร้างแอป", "ขอ Page Access Token ที่มีสิทธิ์ pages_manage_posts, publish_video", "คัดลอก Page ID จากหน้าเพจ", "กดทดสอบเชื่อมเพจ"],
+};
+let cSel = "ai";
+function renderC() {
+  const s = S[cSel];
+  const help = HELP[cSel] || ["ค่าที่บันทึกจำไว้ใน extension", "มีผลกับงานที่ยังไม่เริ่ม"];
+  document.getElementById("v-C").innerHTML = `
+    <div class="c-tabs">${C_TABS.map(([k, l]) => `<button data-k="${k}" class="${k === cSel ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="c-panel">
+      <div class="card c-main"><div class="sec-head"><h2 class="grow">${s.title}</h2><span class="tag ${s.status[0]}">${s.status[1]}</span></div><p class="sec-desc">${s.desc}</p>${s.body()}<div class="actions">${saveBtns(cSel)}</div></div>
+      <aside class="card c-help"><h3>วิธีตั้งค่า</h3><ol>${help.map((h) => `<li>${h}</li>`).join("")}</ol><p class="meta" style="margin-top:12px">ติดปัญหา? ดูหน้า Log เพื่อดูข้อความ error ล่าสุด</p></aside>
+    </div>`;
+  document.querySelectorAll("#v-C .c-tabs button").forEach((b) => b.onclick = () => { cSel = b.dataset.k; renderC(); });
+}
+
+/* ---- D: setup checklist ---- */
+function renderD() {
+  const items = [
+    ["run", "done", "✓", false], ["folder", "done", "✓", false], ["ai", "done", "✓", true],
+    ["fb", "todo", "!", false], ["prompts", "opt", "•", false], ["backup", "opt", "•", false],
+  ];
+  const sub = { fb: "Token จะหมดอายุใน 3 วัน — ต่ออายุก่อน", prompts: "ไม่บังคับ — ใช้ค่าเริ่มต้นได้", backup: "ไม่บังคับ" };
+  document.getElementById("v-D").innerHTML = `
+    <div class="card d-hero"><div class="d-ring"><span>3/4</span></div><div class="grow"><h2>ตั้งค่าเกือบครบแล้ว</h2><p class="sec-desc">เหลือ 1 ขั้นที่ต้องแก้: Facebook Page</p></div><button class="btn filled sm">ไปที่ขั้นที่เหลือ</button></div>
+    <div class="d-list">${items.map(([k, st, mark, open]) => `
+      <details class="card d-item" ${open ? "open" : ""}>
+        <summary><span class="chk ${st}">${mark}</span><div class="grow"><h3>${S[k].ic} ${S[k].title}</h3><span class="meta">${sub[k] || S[k].desc}</span></div><span class="tag ${S[k].status[0]}">${S[k].status[1]}</span><span class="chev">▾</span></summary>
+        <div class="body">${S[k].body()}<div class="actions">${saveBtns(k)}</div></div>
+      </details>`).join("")}</div>`;
+}
+
+const DESC = {
+  A: "แบบแอปทั่วไป · เห็นทีละหมวด ไม่รก · ปุ่มบันทึกติดล่าง",
+  B: "เห็นสถานะทุกอย่างบนสุด · ทุกหมวดอยู่หน้าเดียว",
+  C: "แท็บเหมือนหน้ารอโพสต์ · มีวิธีตั้งค่าทีละขั้นข้างๆ",
+  D: "เหมาะกับผู้ใช้ใหม่ · บอกว่าเหลืออะไรต้องตั้ง · กางทีละข้อ",
+};
+const RENDER = { A: renderA, B: renderB, C: renderC, D: renderD };
+function show(v) {
+  for (const b of document.querySelectorAll(".switcher button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  for (const s of "ABCD") document.getElementById("v-" + s).hidden = s !== v;
+  document.getElementById("desc").textContent = DESC[v];
+  RENDER[v]();
+}
+for (const b of document.querySelectorAll(".switcher button")) b.addEventListener("click", () => show(b.dataset.v));
+show("A");
+</script>
+</body>
+</html>

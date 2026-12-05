@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow2Face — หน้ารอโพสต์ใหม่ 4 แบบ</title>
+<!-- ใช้สไตล์จริงของแอป แล้วเพิ่มเฉพาะส่วนหน้ารอโพสต์ใหม่ -->
+<link rel="stylesheet" href="../extension/app.css">
+<style>
+.switcher{position:sticky;top:0;z-index:30;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .desc{flex-basis:100%;font-size:13px;opacity:.75;padding:2px 4px 0}
+.appbar{top:62px}
+main{max-width:1280px}
+
+/* ---------- shared: top bar ---------- */
+.r-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.r-top .grow{flex:1}
+.r-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:8px;border:1px solid var(--outline-variant);border-radius:var(--radius-l);background:var(--surface-1)}
+.r-filter .seg{display:flex;gap:2px;background:var(--surface-2);border-radius:var(--pill);padding:3px;flex-wrap:wrap}
+.r-filter .seg button{border:0;background:transparent;border-radius:var(--pill);padding:6px 12px;font:inherit;font-size:13.5px;color:var(--on-surface-variant);cursor:pointer;white-space:nowrap}
+.r-filter .seg button[aria-pressed=true]{background:var(--surface-1);color:var(--on-surface);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.r-filter .seg .n{font-size:11.5px;margin-left:4px;opacity:.7}
+.r-filter select{width:auto;flex:none;max-width:240px;margin:0;border:1px solid var(--outline);border-radius:var(--pill);padding:6px 12px;background:var(--surface-1);font:inherit;font-size:13.5px;color:inherit}
+.r-filter .lbl{font-size:12.5px;color:var(--on-surface-variant);padding-left:6px}
+.r-filter .sep{width:1px;height:24px;background:var(--outline-variant)}
+.r-filter .grow{flex:1}
+.vthumb .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:30px}
+
+/* shared: page tag + status line */
+.k-meta{display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden;white-space:nowrap}
+.k-meta .tag{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;font-weight:600;min-height:2.8em}
+.k-line{font-size:13px;color:var(--on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1.5em}
+.k-line.err{color:var(--err)}
+.k-line .link-btn{color:var(--err);text-decoration:underline;padding:0 2px}
+.k-cap{min-height:2.95em}
+.k-link{display:flex;gap:6px;min-height:2.95em;align-items:center}
+.k-link input{flex:1;min-width:0;font-size:12.5px;padding:6px 10px;border:1px dashed var(--outline);border-radius:10px;background:var(--surface);color:inherit;font-family:inherit}
+.k-btn{min-width:112px;justify-content:center}
+.k-foot{display:flex;gap:6px;align-items:center}
+.k-foot .grow{flex:1}
+
+/* ---------- A: tidy cards ---------- */
+.a-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:12px;grid-auto-rows:1fr}
+.a-card{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 12px;padding:12px;background:var(--surface-1);border:1px solid var(--outline-variant);border-radius:var(--radius-l);box-shadow:var(--shadow)}
+.a-card .body{display:grid;grid-template-rows:auto auto auto auto 1fr auto;gap:5px;min-width:0}
+.a-card .k-foot{padding-top:8px;border-top:1px solid var(--outline-variant)}
+.sel{outline:2px solid var(--primary);outline-offset:-1px;background:color-mix(in srgb,var(--primary-container) 30%,var(--surface-1))!important}
+
+/* ---------- B: rows with columns ---------- */
+.b-table{background:var(--surface-1);border:1px solid var(--outline-variant);border-radius:var(--radius-l);overflow:hidden;box-shadow:var(--shadow)}
+.b-row{display:grid;grid-template-columns:24px 44px minmax(150px,1fr) minmax(0,1.15fr) 128px auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--outline-variant)}
+.b-row.head{border-top:0;background:var(--surface-2);font-size:12.5px;font-weight:600;color:var(--on-surface-variant);padding-top:8px;padding-bottom:8px}
+.b-row .vthumb{width:44px;border-radius:8px}
+.b-row .vthumb .play{width:22px;height:22px;font-size:9px}
+.b-row .vthumb .ph{font-size:18px}
+.b-row .k-title{min-height:0;-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}
+.b-row .k-cap,.b-row .k-link{min-height:0}
+.b-row .k-foot{justify-content:flex-end}
+.b-row .k-btn{min-width:104px}
+.b-row.sel{box-shadow:inset 3px 0 0 var(--primary);outline:0}
+.b-st{display:flex;flex-direction:column;gap:3px;min-width:0}
+.b-st .k-line{font-size:12px;min-height:0}
+.b-cb{width:18px;height:18px;accent-color:var(--primary)}
+
+/* ---------- C: grouped by status ---------- */
+.c-group{margin-bottom:20px}
+.c-ghead{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--outline-variant)}
+.c-ghead h3{font-size:15px}
+.c-ghead .dotc{width:10px;height:10px;border-radius:50%}
+.c-ghead .n{font-size:12px;background:var(--surface-3);border-radius:var(--pill);padding:0 8px;color:var(--on-surface-variant);font-weight:600}
+.c-ghead .grow{flex:1}
+.c-ghead .hint{font-size:12.5px;color:var(--on-surface-variant)}
+.c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:12px;grid-auto-rows:1fr}
+.c-card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 12px;padding:12px 12px 12px 14px;background:var(--surface-1);border:1px solid var(--outline-variant);border-left:4px solid var(--sc);border-radius:var(--radius-l);box-shadow:var(--shadow)}
+.c-card .vthumb{width:72px}
+.c-card .body{display:grid;grid-template-rows:auto auto auto auto 1fr auto;gap:5px;min-width:0}
+.c-group.collapsed .c-grid{display:none}
+.c-toggle{border:0;background:transparent;cursor:pointer;color:var(--on-surface-variant);font:inherit;font-size:13px}
+
+/* ---------- D: list + detail ---------- */
+.d-wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+.d-list{background:var(--surface-1);border:1px solid var(--outline-variant);border-radius:var(--radius-l);overflow:hidden;box-shadow:var(--shadow)}
+.d-item{display:grid;grid-template-columns:24px 40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 14px;border-top:1px solid var(--outline-variant);cursor:pointer}
+.d-item:first-child{border-top:0}
+.d-item:hover{background:var(--surface-2)}
+.d-item.on{background:color-mix(in srgb,var(--primary-container) 45%,var(--surface-1));box-shadow:inset 3px 0 0 var(--primary)}
+.d-item .vthumb{width:40px;border-radius:8px}
+.d-item .vthumb .play{display:none}
+.d-item .vthumb .ph{font-size:16px}
+.d-item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-item .s{font-size:12.5px;color:var(--on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-item .s.err{color:var(--err)}
+.d-side{position:sticky;top:130px;display:flex;flex-direction:column;gap:14px}
+.d-detail{display:flex;flex-direction:column;gap:12px}
+.d-video{display:flex;gap:14px}
+.d-video .vthumb{width:120px}
+.d-video .info{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.d-field{display:flex;flex-direction:column;gap:4px}
+.d-field>label{font-size:12.5px;font-weight:600;color:var(--on-surface-variant)}
+.d-field .row{margin-top:0;flex-wrap:nowrap}
+.d-field select,.d-field input{border:1px solid var(--outline);border-radius:10px;padding:7px 10px;background:var(--surface);font:inherit;font-size:13.5px;color:inherit;min-width:0;flex:1}
+.d-cap{border:1px solid var(--outline-variant);border-radius:12px;padding:10px 12px;background:var(--surface);font-size:13.5px;line-height:1.5;white-space:pre-line;max-height:150px;overflow:auto;color:var(--on-surface-variant);text-align:left;cursor:pointer;font-family:inherit;width:100%}
+.d-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--outline-variant)}
+.d-actions .grow{flex:1}
+
+/* ---------- shared: selection bar (grouped) ---------- */
+.r-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;background:var(--on-surface);color:var(--surface);border-radius:20px;padding:10px 12px 10px 18px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 32px)}
+.r-bar .grp{display:flex;gap:6px;align-items:center}
+.r-bar .vsep{width:1px;height:26px;background:color-mix(in srgb,var(--surface) 30%,transparent)}
+.r-bar select,.r-bar input{background:transparent;border:1px solid color-mix(in srgb,var(--surface) 40%,transparent);border-radius:10px;padding:5px 8px;color:inherit;font:inherit;font-size:13.5px}
+.r-bar select option{color:#111;background:#fff}
+.r-bar .btn{background:transparent;color:inherit}
+.r-bar .btn.go{background:var(--primary);color:var(--on-primary)}
+.r-bar .note{flex-basis:100%;font-size:12.5px;opacity:.8}
+.r-bar .cap{font-size:11.5px;opacity:.65;margin-right:2px}
+
+@media (max-width:980px){
+  .d-wrap{grid-template-columns:1fr}.d-side{position:static}
+  .b-row{grid-template-columns:24px 44px minmax(0,1fr) auto}.b-row .b-hide{display:none}
+}
+.pg-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface-1);border:1px solid var(--outline-variant);border-radius:var(--radius-l);padding:10px 14px;margin-bottom:12px}
+.pg-bar .pg-head{display:flex;align-items:center;gap:8px;font-size:13.5px;white-space:nowrap}
+.pg-bar .pg-head .fbic{width:22px;height:22px;border-radius:50%;background:#1877f2;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.pg-list{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.pg-bar.collapsed .pg-list{max-height:30px;overflow:hidden}
+.pg-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 4px;border-radius:var(--pill);background:var(--surface);border:1px solid var(--outline-variant);font-size:12.5px;cursor:pointer;white-space:nowrap;color:var(--on-surface)}
+.pg-chip:hover{border-color:var(--primary)}
+.pg-chip.on{background:var(--primary-container);border-color:var(--primary)}
+.pg-chip .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.pg-chip .n{color:var(--on-surface-variant);font-variant-numeric:tabular-nums}
+.pg-chip .st{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.pg-chip.warn .st{background:var(--err)}
+</style>
+</head>
+<body>
+<div class="switcher" role="group" aria-label="เลือกแบบ">
+  <b>หน้ารอโพสต์ใหม่</b>
+  <button data-v="A">A · การ์ดช่องคงที่</button>
+  <button data-v="B">B · ตารางแถวเดียว</button>
+  <button data-v="C">C · แบ่งกลุ่มตามสถานะ</button>
+  <button data-v="D">D · รายการ + แผงรายละเอียด</button>
+  <span class="desc" id="desc"></span>
+</div>
+
+<header class="appbar">
+  <div class="brand"><div class="logo">F</div><div><h1>Flow2Face</h1></div></div>
+  <nav class="nav"><button class="nav-item">สร้างวิดีโอ</button><button class="nav-item" aria-current="page">รอโพสต์</button><button class="nav-item">ประวัติ</button><button class="nav-item">ตั้งค่า</button></nav>
+  <div class="flow-status"><span class="dot ok"></span><span>Flow พร้อม</span></div>
+</header>
+
+<main>
+<section class="view">
+  <!-- 1) แถบบนสุด: โฟลเดอร์ · อัปโหลด · สถานะ Facebook -->
+  <div class="r-top">
+    <span class="folder-chip"><span>📁</span><span>ShopFlow · 10 คลิป</span>
+      <button class="icon-btn" title="สแกนหา .mp4 ใหม่และรีเฟรช">↻</button><button class="icon-btn" title="เลือกโฟลเดอร์">⋯</button></span>
+    <button class="btn tonal sm">⬆ อัปโหลดวิดีโอ</button>
+    <span class="fb-chip ok">f เชื่อมแล้ว 10 เพจ</span>
+    <span class="grow"></span>
+    <span class="supporting small">คลิปที่โพสต์แล้วย้ายไป trash/ และลบเองหลัง 24 ชม.</span>
+  </div>
+
+  <div class="live-bar" id="live"><b>กำลังโพสต์ 2/4</b><span class="prog"><i style="width:40%"></i></span><span class="supporting small">คลิปถัดไป "ไฟ LED เส้น 5 เมตร (ร้านของใช้น่ารัก)" โพสต์ 14:30 (อีก 6 นาที 12 วิ)</span><span class="supporting small">· ต้องเปิดแท็บนี้ไว้จนครบ</span></div>
+
+  <!-- เพจที่เชื่อมอยู่ (แทนแถบเตือน Token) -->
+  <div class="pg-bar collapsed" id="pgbar">
+    <div class="pg-head"><span class="fbic">f</span><b>เพจที่เชื่อมอยู่ 10 เพจ</b><span class="supporting small">· กดเพจเพื่อกรองคลิป</span></div>
+    <div class="pg-list" id="pglist"></div>
+    <button class="btn text sm" id="pgmore" onclick="pgbar.classList.toggle('collapsed');this.textContent=pgbar.classList.contains('collapsed')?'ดูทั้งหมด ▾':'ย่อ ▴'">ดูทั้งหมด ▾</button>
+    <button class="btn text sm">⚙ จัดการเพจ</button>
+  </div>
+
+  <!-- 2) ตัวกรองรวมแถวเดียว: เพจ + สถานะ + เลือกทั้งหมด -->
+  <div class="r-filter" id="filter"></div>
+
+  <div id="body"></div>
+</section>
+</main>
+
+<!-- 3) แถบเลือกหลายคลิป: แบ่งเป็น "จัดการ" กับ "โพสต์" -->
+<div class="r-bar" id="bar" hidden>
+  <b id="bar-count">เลือก 0 คลิป</b>
+  <span class="vsep"></span>
+  <div class="grp"><span class="cap">จัดการ</span>
+    <select aria-label="กำหนดเพจ"><option>🎲 สุ่มแบ่งเท่าๆ กันทุกเพจ</option><optgroup id="assign-pages" label="เพจที่เชื่อมอยู่"></optgroup><option>ล้างเพจ (ยังไม่ระบุ)</option></select>
+    <button class="btn sm">📌 กำหนดเพจ</button>
+    <button class="btn sm">✨ คิดแคปชั่นใหม่</button>
+    <button class="btn sm">🗑 ลบ</button>
+  </div>
+  <span class="vsep"></span>
+  <div class="grp"><span class="cap">โพสต์</span>
+    <select id="mode" aria-label="รูปแบบการโพสต์"><option value="now">โพสต์เลย ทยอยลง</option><option value="schedule">ตั้งเวลาเริ่ม</option></select>
+    <input type="datetime-local" id="at" value="2026-12-03T19:00" hidden>
+    <span style="font-size:13.5px">ห่าง</span><input type="number" value="15" style="width:58px" aria-label="ห่างกัน (นาที)"><span style="font-size:13.5px">นาที</span>
+    <button class="btn sm go" id="go">🚀 โพสต์ 0 คลิป</button>
+  </div>
+  <button class="btn sm" id="clear" title="ยกเลิกเลือก">✕</button>
+  <div class="note" id="note"></div>
+</div>
+
+<dialog class="cap-dialog" id="dlg">
+  <div class="cap-dialog-head"><div><div class="supporting small">แคปชั่น</div><h2 id="dlg-title">ชื่อคลิป</h2></div><button class="icon-btn" onclick="dlg.close()">✕</button></div>
+  <textarea id="dlg-text" rows="12" readonly></textarea>
+  <div class="cap-tools"><span id="dlg-count"></span></div>
+  <div class="cap-dialog-actions"><button class="btn text sm">คัดลอก</button><button class="btn text sm">✨ คิดใหม่ด้วย AI</button><span class="grow"></span><button class="btn outlined sm" onclick="dlg.close()">ปิด</button><button class="btn filled sm">✏️ แก้ไข</button></div>
+</dialog>
+
+<script>
+const PAGES=[{id:"p1",name:"ร้านของใช้น่ารัก",c:"#e8743b"},{id:"p2",name:"Gadget Hub",c:"#3b6fe8"},{id:"p3",name:"บ้านสวยด้วยมือเรา",c:"#2e9e6a"},{id:"p4",name:"แม่บ้านรีวิว",c:"#c2417a"},{id:"p5",name:"ของดีบอกต่อ",c:"#8a5cd6"},{id:"p6",name:"Beauty Daily TH",c:"#d64f6b"},{id:"p7",name:"ครัวคุณแม่",c:"#c98a1c"},{id:"p8",name:"Pet Lover Shop",c:"#1f9bb3"},{id:"p9",name:"สายแคมป์ปิ้ง",c:"#5e7d2b"},{id:"p10",name:"Tech ราคาถูก",c:"#4a5568",warn:true}];
+const REEL_STATUS={ready:"พร้อมโพสต์",not_ready:"ยังไม่พร้อมโพสต์",waiting:"รอคิวโพสต์",posting:"กำลังโพสต์…",scheduled:"ตั้งเวลาแล้ว",failed:"ไม่สำเร็จ"};
+const REEL_BADGE={ready:"done",not_ready:"pending",waiting:"queued",posting:"running",scheduled:"running",failed:"failed"};
+const SC={ready:"var(--ok)",not_ready:"var(--outline)",waiting:"var(--warn)",posting:"var(--info)",scheduled:"var(--info)",failed:"var(--err)"};
+const items=[
+  {id:1,s:"failed",t:"หมอนรองคอเมมโมรี่โฟม",cap:"นั่งรถนานก็ไม่เมื่อย 😴 รองรับสรีระคอ ผ้าระบายอากาศ\n👉 สั่งเลย: https://s.shopee.co.th/abc\n#หมอนรองคอ",fb:"Token Facebook หมดอายุหรือใช้ไม่ได้",page:"p1",url:1,e:"🛏️",bg:"#f3d9cf"},
+  {id:2,s:"failed",t:"ชุดแปรงแต่งหน้า 12 ชิ้น ขนนุ่มพิเศษ พร้อมกระเป๋าหนัง PU สีชมพูพาสเทล",cap:"ปัดเกลี่ยง่าย ขนไม่หลุด 💄",err:"(#100) The video file you selected is in a format that we don't support.",page:"p2",url:1,e:"💄",bg:"#f8d7e3"},
+  {id:3,s:"ready",t:"ที่ชาร์จไร้สาย 15W พับได้ ชาร์จเร็ว รองรับ iPhone และ Android ทุกรุ่น",cap:"ชาร์จไวไม่ต้องเสียบสาย 🔌 พับเก็บได้ พกใส่กระเป๋าสบาย รองรับทุกรุ่นที่ชาร์จไร้สายได้\n👉 สั่งเลย: https://s.shopee.co.th/xyz\n#ที่ชาร์จไร้สาย #ของมันต้องมี",page:"p2",url:1,e:"🔌",bg:"#dfe7f5",ago:"20 นาทีที่แล้ว",sel:true},
+  {id:4,s:"ready",t:"กระบอกน้ำเก็บความเย็น 900ml",cap:"เย็นนาน 24 ชม. 🧊 สแตนเลส 2 ชั้น\n#กระบอกน้ำ",page:"p7",url:1,e:"🥤",bg:"#d7efe9",ago:"35 นาทีที่แล้ว",sel:true},
+  {id:5,s:"ready",t:"พัดลมพกพา USB ปรับได้ 3 ระดับ",cap:"ร้อนแค่ไหนก็เอาอยู่ 🌬️\n#พัดลมพกพา",page:"p3",url:1,e:"🌬️",bg:"#e3f1d6",ago:"1 ชม.ที่แล้ว"},
+  {id:6,s:"not_ready",t:"รีวิวเครื่องปั่นใหม่",cap:"",page:"",url:0,up:true,e:"🎬",bg:"#e8e3dc",ago:"5 นาทีที่แล้ว"},
+  {id:7,s:"not_ready",t:"IMG_2041",cap:"",page:"p1",url:0,up:true,e:"🎬",bg:"#e8e3dc",ago:"8 นาทีที่แล้ว"},
+  {id:8,s:"posting",t:"แก้วกาแฟเซรามิก ฝาไม้ ทรงมินิมอล",cap:"มินิมอลสายคาเฟ่ต้องมี ☕\n#แก้วกาแฟ",page:"p4",url:1,e:"☕",bg:"#efe1d2"},
+  {id:9,s:"waiting",t:"ไฟ LED เส้น 5 เมตร รีโมท",cap:"เปลี่ยนห้องธรรมดาให้ปังใน 5 นาที ✨\n#ไฟLED",at:"วันนี้ 14:30",page:"p6",url:1,e:"💡",bg:"#fbefc8"},
+  {id:10,s:"scheduled",t:"เคสโทรศัพท์กันกระแทก ใส ไม่เหลือง",cap:"ตกจากโต๊ะก็ไม่หวั่น 📱\n#เคสมือถือ",at:"วันนี้ 19:00",page:"p2",url:1,e:"📱",bg:"#e6e0f5"},
+];
+const POSTED=[["เมื่อวาน","19:00","ร่มพับ 3 ตอน กัน UV","ร้านของใช้น่ารัก"],["เมื่อวาน","21:00","กระเป๋าผ้าแคนวาส มินิมอล","Gadget Hub"]];
+const STATUS_TABS=[["all","ทั้งหมด",()=>true],["ready","พร้อมโพสต์",s=>s==="ready"],["not_ready","ยังไม่พร้อม",s=>s==="not_ready"],["sched","ตั้งเวลา / กำลังโพสต์",s=>["waiting","scheduled","posting"].includes(s)],["failed","ไม่สำเร็จ",s=>s==="failed"]];
+const ORDER={failed:0,ready:1,not_ready:2,posting:3,waiting:4,scheduled:5};
+
+let V="A",tab="all",pageTab="all",dSel=3;
+const el=(tag,a={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(v==null||v===false)continue;if(k==="class")n.className=v;else if(k==="style")n.style.cssText=v;else if(k==="text")n.textContent=v;else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v===true?"":v);}for(const k of kids.flat())if(k!=null&&k!==false)n.append(k);return n;};
+const pageName=id=>PAGES.find(p=>p.id===id)?.name;
+const canSel=i=>["ready","not_ready","failed"].includes(i.s);
+const matchPage=i=>pageTab==="all"||(pageTab==="uploaded"?i.up:i.page===pageTab.slice(5));
+const shown=()=>items.filter(i=>matchPage(i)&&STATUS_TABS.find(t=>t[0]===tab)[2](i.s)).sort((a,b)=>ORDER[a.s]-ORDER[b.s]);
+
+/* ---------- shared pieces (same functions as the real card) ---------- */
+const badge=i=>el("span",{class:`badge ${REEL_BADGE[i.s]}`,text:REEL_STATUS[i.s]});
+const pageTag=i=>el("span",{class:`tag ${i.page?"ok":""}`,title:i.page?`เพจ: ${pageName(i.page)}`:"ยังไม่ระบุเพจ",text:i.page?`📌 ${pageName(i.page)}`:"📌 ยังไม่ระบุเพจ"});
+const upTag=i=>i.up?el("span",{class:"tag",text:"อัปโหลดเอง"}):null;
+const thumb=i=>el("button",{type:"button",class:"vthumb",title:"ดูคลิป",style:`background:${i.bg}`,onclick:e=>{e.stopPropagation();openPreview(i);}},el("span",{class:"ph",text:i.e}),el("span",{class:"play",text:"▶"}));
+const check=(i,cls="")=>canSel(i)?el("input",{type:"checkbox",class:cls,checked:!!i.sel,"aria-label":"เลือกคลิป "+i.t,onclick:e=>e.stopPropagation(),onchange:e=>{i.sel=e.target.checked;render();}}):el("span");
+const pick=i=>canSel(i)?el("label",{class:"pick",title:"เลือกคลิปนี้",onclick:e=>e.stopPropagation()},check(i)):null;
+function statusLine(i){
+  if(i.fb)return el("div",{class:"k-line err",title:i.fb},"⚠ "+i.fb+" ",el("button",{class:"link-btn",text:"แก้ไข →"}));
+  if(i.err)return el("div",{class:"k-line err",title:i.err,text:"⚠ "+i.err});
+  if(i.s==="posting")return el("div",{class:"k-line",style:"color:var(--info)",text:"⏳ กำลังอัปโหลดไป Facebook"});
+  if(i.s==="waiting")return el("div",{class:"k-line",text:"⏰ จะโพสต์ "+i.at+" · รอคิวในแอป"});
+  if(i.s==="scheduled")return el("div",{class:"k-line",text:"⏰ จะโพสต์ "+i.at+" · ตั้งเวลาใน Facebook แล้ว"});
+  if(i.s==="not_ready")return el("div",{class:"k-line",text:"ใส่ลิงก์ Shopee หรือเขียนแคปชั่นก่อนโพสต์"});
+  return el("div",{class:"k-line",text:"สร้างเมื่อ "+i.ago});
+}
+// no Shopee link & no caption → link field (same as now); otherwise 2-line caption preview
+const capOrLink=i=>(!i.url&&!i.cap)
+  ?el("div",{class:"k-link",onclick:e=>e.stopPropagation()},el("input",{type:"url",placeholder:"วางลิงก์ Shopee เพื่อดึงข้อมูล + สร้างแคปชั่น…"}),el("button",{class:"btn tonal sm",text:"ดึงข้อมูล"}))
+  :el("div",{class:"k-cap"},el("button",{type:"button",class:"cap-preview",title:"ดูแคปชั่นเต็ม",text:i.cap,onclick:e=>{e.stopPropagation();openCap(i);}}));
+const capBtn=(i,short)=>el("button",{type:"button",class:"btn outlined sm",title:"ดู / แก้ไขแคปชั่น",text:short?"📝":"📝 แคปชั่น",onclick:e=>{e.stopPropagation();openCap(i);}});
+function menu(i){
+  const list=el("div",{class:"menu-list",role:"menu"},el("button",{text:"▶ ดูคลิป",onclick:()=>openPreview(i)}),el("button",{text:"🔗 ใส่/เปลี่ยนลิงก์ Shopee"}),i.url?el("a",{href:"#",text:"ดูสินค้า ↗"}):null,el("button",{text:"✨ คิดแคปชั่นใหม่"}));
+  if(i.s!=="posting"&&i.s!=="waiting")list.append(el("button",{class:"danger",text:"ลบคลิป"}));
+  return el("details",{class:"menu",onclick:e=>e.stopPropagation()},el("summary",{text:"⋯",title:"เพิ่มเติม"}),list);
+}
+// every card gets a same-width main button so footers line up
+function primary(i){
+  if(i.s==="ready")return el("button",{class:"btn filled sm k-btn",text:"🚀 โพสต์",onclick:e=>e.stopPropagation()});
+  if(i.s==="failed")return el("button",{class:"btn filled sm k-btn",text:"↻ โพสต์ใหม่",onclick:e=>e.stopPropagation()});
+  if(i.s==="not_ready")return el("button",{class:"btn outlined sm k-btn",disabled:true,title:"ต้องมีแคปชั่นก่อน",text:"ยังไม่พร้อม"});
+  if(i.s==="posting")return el("button",{class:"btn outlined sm k-btn",disabled:true,text:"กำลังโพสต์…"});
+  return el("button",{class:"btn outlined sm k-btn",disabled:true,text:i.s==="waiting"?"รอคิว":"ตั้งเวลาแล้ว"});
+}
+const foot=(i,short)=>el("div",{class:"k-foot"},capBtn(i,short),el("span",{class:"grow"}),menu(i),primary(i));
+
+/* ---------- side: preview + timeline (same as now) ---------- */
+let previewing=null;
+function openPreview(i){previewing=i;render();}
+function side(){
+  const tl=el("div",{class:"timeline"});
+  let last="";
+  const add=(day,time,name,note,kind)=>{if(day!==last){tl.append(el("div",{class:"tl-day",text:day}));last=day;}tl.append(el("div",{class:`tl-item ${kind}`},el("div",{class:"time",text:time}),el("div",{class:"name one-line",text:name}),el("div",{class:"meta",text:note})));};
+  for(const p of POSTED)add(p[0],p[1],p[2],`โพสต์แล้ว · ${p[3]}`,"posted");
+  add("วันนี้","ตอนนี้","แก้วกาแฟเซรามิก ฝาไม้ ทรงมินิมอล","กำลังอัปโหลดไป Facebook","posting");
+  add("วันนี้","14:30","ไฟ LED เส้น 5 เมตร รีโมท","รอคิวในแอป — เปิดแท็บนี้ไว้","waiting");
+  add("วันนี้","19:00","เคสโทรศัพท์กันกระแทก ใส ไม่เหลือง","ตั้งเวลาไว้ใน Facebook แล้ว","scheduled");
+  const kids=[];
+  if(previewing)kids.push(el("div",{class:"side-card"},el("div",{class:"row space"},el("strong",{class:"one-line",text:previewing.t}),el("button",{class:"icon-btn",text:"✕",onclick:()=>{previewing=null;render();}})),
+    el("div",{style:`margin-top:10px;border-radius:12px;background:#000;aspect-ratio:9/12;display:grid;place-items:center;color:#fff;font-size:42px`},previewing.e)));
+  kids.push(el("div",{class:"side-card"},el("div",{class:"row space"},el("h2",{text:"ตารางโพสต์"}),el("span",{class:"supporting small",text:"รอโพสต์ 3 · โพสต์แล้ว 2"})),tl));
+  return el("aside",{class:"reels-side"},kids);
+}
+
+/* ---------- filter bar ---------- */
+function renderFilter(){
+  const box=document.getElementById("filter");
+  const pageOpts=[["all","วิดีโอทั้งหมด",items.length],["uploaded","วิดีโอที่อัพเข้า",items.filter(i=>i.up).length],...PAGES.map(p=>["page:"+p.id,"เพจ: "+p.name,items.filter(i=>i.page===p.id).length])];
+  const scoped=items.filter(matchPage);
+  const seg=el("div",{class:"seg",role:"group","aria-label":"กรองตามสถานะ"},STATUS_TABS.map(([k,l,m])=>el("button",{"aria-pressed":String(tab===k),onclick:()=>{tab=k;render();}},l,el("span",{class:"n",text:String(scoped.filter(i=>m(i.s)).length)}))));
+  const sel=el("select",{"aria-label":"กรองตามเพจ",onchange:e=>{pageTab=e.target.value;render();}},pageOpts.map(([k,l,n])=>el("option",{value:k,selected:pageTab===k,text:`${l} (${n})`})));
+  const selectable=shown().filter(canSel);
+  const all=el("input",{type:"checkbox",onchange:e=>{for(const i of selectable)i.sel=e.target.checked;render();}});
+  const ticked=selectable.filter(i=>i.sel).length;
+  all.checked=selectable.length>0&&ticked===selectable.length;all.indeterminate=ticked>0&&ticked<selectable.length;
+  box.replaceChildren(el("span",{class:"lbl",text:"เพจ"}),sel,el("span",{class:"sep"}),seg,el("span",{class:"grow"}),
+    V==="B"?null:el("label",{class:"selall"},all,el("span",{text:"เลือกทั้งหมด"})));
+}
+
+/* ---------- A ---------- */
+const cardA=i=>el("article",{class:"a-card"+(i.sel?" sel":""),role:"listitem"},
+  el("div",{class:"vthumb-wrap"},thumb(i),pick(i)),
+  el("div",{class:"body"},
+    el("div",{class:"k-title",title:i.t,text:i.t}),
+    el("div",{class:"k-meta"},badge(i),pageTag(i),upTag(i)),
+    statusLine(i),
+    capOrLink(i),
+    el("span"),
+    foot(i)));
+const viewA=()=>el("div",{class:"reels-layout"},el("div",{},el("div",{class:"a-grid",role:"list"},shown().map(cardA))),side());
+
+/* ---------- B ---------- */
+function viewB(){
+  const list=shown(),sel=list.filter(canSel);
+  const all=el("input",{type:"checkbox",class:"b-cb","aria-label":"เลือกทั้งหมด",onchange:e=>{for(const i of sel)i.sel=e.target.checked;render();}});
+  all.checked=sel.length>0&&sel.every(i=>i.sel);
+  const head=el("div",{class:"b-row head"},all,el("span"),el("span",{text:"คลิป / เพจ"}),el("span",{class:"b-hide",text:"แคปชั่น (กดเพื่อดู/แก้)"}),el("span",{class:"b-hide",text:"สถานะ"}),el("span",{style:"text-align:right",text:"จัดการ"}));
+  const rows=list.map(i=>el("div",{class:"b-row"+(i.sel?" sel":""),role:"listitem"},
+    check(i,"b-cb"),thumb(i),
+    el("div",{style:"min-width:0;display:flex;flex-direction:column;gap:3px"},el("div",{class:"k-title",title:i.t,text:i.t}),el("div",{class:"k-meta"},pageTag(i),upTag(i))),
+    el("div",{class:"b-hide",style:"min-width:0"},capOrLink(i)),
+    el("div",{class:"b-st b-hide"},badge(i),statusLine(i)),
+    foot(i,true)));
+  return el("div",{class:"reels-layout"},el("div",{},el("div",{class:"b-table",role:"list"},head,rows)),side());
+}
+
+/* ---------- C ---------- */
+const collapsed=new Set();
+const GROUPS=[
+  ["failed","ไม่สำเร็จ","var(--err)",s=>s==="failed",()=>el("button",{class:"btn text sm",text:"↻ โพสต์ใหม่ทั้งกลุ่ม"}),"แก้ Token แล้วกดโพสต์ใหม่"],
+  ["ready","พร้อมโพสต์","var(--ok)",s=>s==="ready",()=>el("button",{class:"btn tonal sm",text:"☑ เลือกทั้งกลุ่ม",onclick:()=>{items.filter(i=>i.s==="ready"&&matchPage(i)).forEach(i=>i.sel=true);render();}}),"ติ๊กแล้วโพสต์/ตั้งเวลาจากแถบล่าง"],
+  ["not_ready","ยังไม่พร้อมโพสต์","var(--outline)",s=>s==="not_ready",()=>el("button",{class:"btn text sm",text:"✨ คิดแคปชั่นทั้งกลุ่ม"}),"ต้องมีลิงก์ Shopee หรือแคปชั่นก่อน"],
+  ["sched","ตั้งเวลา / กำลังโพสต์","var(--info)",s=>["waiting","scheduled","posting"].includes(s),null,"ดูเวลาโพสต์ในตารางด้านขวา"],
+];
+const cardC=i=>el("article",{class:"c-card"+(i.sel?" sel":""),style:`--sc:${SC[i.s]}`,role:"listitem"},
+  el("div",{class:"vthumb-wrap"},thumb(i),pick(i)),
+  el("div",{class:"body"},
+    el("div",{class:"k-title",title:i.t,text:i.t}),
+    el("div",{class:"k-meta"},pageTag(i),upTag(i)),
+    statusLine(i),
+    capOrLink(i),
+    el("span"),
+    foot(i)));
+function viewC(){
+  const list=shown();
+  const groups=GROUPS.map(([k,l,c,m,act,hint])=>{
+    const g=list.filter(i=>m(i.s));if(!g.length)return null;
+    const isC=collapsed.has(k);
+    return el("div",{class:"c-group"+(isC?" collapsed":"")},
+      el("div",{class:"c-ghead"},el("span",{class:"dotc",style:`background:${c}`}),el("h3",{text:l}),el("span",{class:"n",text:String(g.length)}),el("span",{class:"hint",text:hint}),el("span",{class:"grow"}),act?act():null,
+        el("button",{class:"c-toggle",text:isC?"แสดง ▾":"ซ่อน ▴",onclick:()=>{isC?collapsed.delete(k):collapsed.add(k);render();}})),
+      el("div",{class:"c-grid",role:"list"},g.map(cardC)));
+  });
+  return el("div",{class:"reels-layout"},el("div",{},groups),side());
+}
+
+/* ---------- D ---------- */
+function shortLine(i){
+  if(i.fb||i.err)return el("div",{class:"s err",text:"⚠ "+(i.fb||i.err)});
+  if(i.at)return el("div",{class:"s",text:"⏰ "+i.at+(i.page?" · "+pageName(i.page):"")});
+  return el("div",{class:"s",text:(i.page?"📌 "+pageName(i.page):"📌 ยังไม่ระบุเพจ")+(i.up?" · อัปโหลดเอง":"")});
+}
+function detail(i){
+  const pageSel=el("select",{},[el("option",{value:"",text:"ยังไม่ระบุเพจ"}),...PAGES.map(p=>el("option",{value:p.id,selected:i.page===p.id,text:"เพจ: "+p.name}))]);
+  return el("div",{class:"side-card d-detail"},
+    el("div",{class:"d-video"},
+      el("div",{class:"vthumb-wrap"},thumb(i)),
+      el("div",{class:"info"},el("div",{class:"k-title",style:"min-height:0",text:i.t}),el("div",{class:"k-meta",style:"flex-wrap:wrap;white-space:normal"},badge(i),upTag(i)),statusLine(i),
+        i.url?el("a",{href:"#",class:"supporting small",text:"ดูสินค้าใน Shopee ↗"}):null,
+        el("button",{class:"btn text sm",style:"align-self:flex-start;padding-left:0",text:"▶ เปิดดูคลิป",onclick:()=>openPreview(i)}))),
+    el("div",{class:"d-field"},el("label",{text:"เพจปลายทาง"}),el("div",{class:"row"},pageSel,el("button",{class:"btn tonal sm",text:"📌 บันทึก"}))),
+    el("div",{class:"d-field"},el("label",{text:"ลิงก์ Shopee"}),el("div",{class:"row"},el("input",{type:"url",value:i.url?"https://s.shopee.co.th/…":"",placeholder:"วางลิงก์เพื่อดึงข้อมูล + สร้างแคปชั่น"}),el("button",{class:"btn tonal sm",text:i.url?"เปลี่ยน":"ดึงข้อมูล"}))),
+    el("div",{class:"d-field"},el("div",{class:"row space"},el("label",{style:"font-size:12.5px;font-weight:600;color:var(--on-surface-variant)",text:"แคปชั่น"}),el("span",{},el("button",{class:"btn text sm",text:"✨ คิดใหม่"}),el("button",{class:"btn text sm",text:"✏️ แก้ไข",onclick:()=>openCap(i)}))),
+      el("button",{class:"d-cap",onclick:()=>openCap(i),text:i.cap||"(ยังไม่มีแคปชั่น — ใส่ลิงก์ Shopee ด้านบน หรือกดแก้ไขเพื่อเขียนเอง)"})),
+    el("div",{class:"d-actions"},i.s!=="posting"&&i.s!=="waiting"?el("button",{class:"btn text sm danger",text:"🗑 ลบคลิป"}):null,el("span",{class:"grow"}),primary(i)));
+}
+function viewD(){
+  const list=shown();
+  if(!list.some(i=>i.id===dSel)&&list[0])dSel=list[0].id;
+  const cur=items.find(i=>i.id===dSel);
+  const rows=list.map(i=>el("div",{class:"d-item"+(i.id===dSel?" on":"")+(i.sel?" sel":""),role:"listitem",onclick:()=>{dSel=i.id;render();}},
+    check(i,"b-cb"),thumb(i),el("div",{style:"min-width:0"},el("div",{class:"t",text:i.t}),shortLine(i)),badge(i)));
+  const s=side();
+  s.className="d-side";
+  if(cur)s.prepend(detail(cur));
+  return el("div",{class:"d-wrap"},el("div",{class:"d-list",role:"list"},rows),s);
+}
+
+/* ---------- caption dialog ---------- */
+const dlg=document.getElementById("dlg");
+function openCap(i){document.getElementById("dlg-title").textContent=i.t;document.getElementById("dlg-text").value=i.cap;document.getElementById("dlg-count").textContent=i.cap.length+" ตัวอักษร";dlg.showModal();}
+
+/* ---------- selection bar ---------- */
+function renderBar(){
+  const n=items.filter(i=>i.sel).length;
+  document.getElementById("bar").hidden=!n;
+  document.getElementById("bar-count").textContent=`เลือก ${n} คลิป`;
+  const sch=document.getElementById("mode").value==="schedule";
+  document.getElementById("at").hidden=!sch;
+  document.getElementById("go").textContent=sch?`⏰ ตั้งเวลา ${n} คลิป`:`🚀 โพสต์ ${n} คลิป`;
+  document.getElementById("note").textContent=`⏰ ${Array.from({length:n},(_,k)=>`คลิป ${k+1}: ${sch?"~"+(19+Math.floor(k*15/60))+":"+String(k*15%60).padStart(2,"0"):k?"~"+(14+Math.floor((10+k*15)/60))+":"+String((10+k*15)%60).padStart(2,"0"):"ทันที"}`).join(" · ")}`;
+}
+document.getElementById("mode").addEventListener("change",renderBar);
+document.getElementById("clear").addEventListener("click",()=>{items.forEach(i=>i.sel=false);render();});
+
+const DESC={
+  A:"โครงเดิม (การ์ด + ตารางโพสต์ขวา) แต่การ์ดทุกใบมีช่องเท่ากัน: ชื่อ 2 บรรทัด · ป้ายสถานะ+เพจ 1 บรรทัด · บรรทัดสถานะ · แคปชั่น/ช่องลิงก์ 2 บรรทัด · ปุ่มชิดล่างขนาดเท่ากัน · ตัวกรองเพจ+สถานะรวมเป็นแถบเดียว",
+  B:"หนึ่งคลิปหนึ่งแถว มีหัวคอลัมน์ · สถานะ แคปชั่น และปุ่มอยู่ตำแหน่งเดียวกันทุกแถว · เหมาะเมื่อมีคลิปเยอะ",
+  C:"แบ่งหัวข้อตามสถานะ (ไม่สำเร็จ → พร้อมโพสต์ → ยังไม่พร้อม → ตั้งเวลา) · แถบสีซ้ายบอกสถานะ · หัวกลุ่มมีปุ่มทำทั้งกลุ่มและซ่อน/แสดงได้",
+  D:"รายการสั้นซ้าย กดแล้วจัดการในแผงขวา: ดูคลิป · เลือกเพจ · ใส่ลิงก์ Shopee · ดู/แก้แคปชั่น · โพสต์/ลบ · ตารางโพสต์อยู่ใต้แผง",
+};
+/* ---------- connected pages ---------- */
+function renderPages(){
+  document.getElementById("pglist").replaceChildren(...PAGES.map(p=>el("button",{class:"pg-chip"+(pageTab==="page:"+p.id?" on":"")+(p.warn?" warn":""),title:p.warn?"Token ของเพจนี้ใช้ไม่ได้":"เชื่อมอยู่",onclick:()=>{pageTab=pageTab==="page:"+p.id?"all":"page:"+p.id;render();}},
+    el("span",{class:"av",style:"background:"+p.c,text:p.name[0]}),el("span",{text:p.name}),el("span",{class:"n",text:String(items.filter(i=>i.page===p.id).length)}),el("span",{class:"st"}))));
+  document.getElementById("assign-pages").replaceChildren(...PAGES.map(p=>el("option",{text:"เพจ: "+p.name})));
+}
+function render(){
+  for(const b of document.querySelectorAll(".switcher button"))b.setAttribute("aria-pressed",String(b.dataset.v===V));
+  document.getElementById("desc").textContent=DESC[V];
+  renderPages();
+  renderFilter();
+  document.getElementById("body").replaceChildren({A:viewA,B:viewB,C:viewC,D:viewD}[V]());
+  renderBar();
+}
+document.addEventListener("click",e=>{for(const m of document.querySelectorAll("details.menu[open]"))if(!m.contains(e.target))m.open=false;});
+for(const b of document.querySelectorAll(".switcher button"))b.addEventListener("click",()=>{V=b.dataset.v;render();});
+render();
+</script>
+</body>
+</html>

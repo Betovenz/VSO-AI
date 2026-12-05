@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VSO_ai</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">ข้ามไปเนื้อหาหลัก</a>
+  <header class="appbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">V</span>
+      <div>
+        <h1>VSO_ai</h1>
+        <small>ลิงก์ Shopee → คลิปรีวิว Google Flow 10+10 วิ</small>
+      </div>
+    </div>
+    <nav class="nav" aria-label="เมนูหลัก">
+      <button class="nav-item" data-view="create" aria-current="page">สร้างวิดีโอ</button>
+      <button class="nav-item" data-view="settings">ตั้งค่า</button>
+      <button class="nav-item" data-view="log">Log</button>
+    </nav>
+    <div class="flow-status" role="status" aria-live="polite">
+      <span class="dot" id="flow-dot" aria-hidden="true"></span>
+      <span id="flow-text">กำลังตรวจ extension…</span>
+      <button class="btn text sm" id="btn-open-flow" hidden>เปิดแท็บ Flow</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= create ================= -->
+    <section class="view" id="view-create">
+      <form class="field" id="add-form">
+        <label for="links">ลิงก์สินค้า Shopee — วางได้หลายลิงก์ (บรรทัดละลิงก์ หรือข้อความแชร์จากแอป) ระบบดึงรายละเอียดให้ทันที แล้วกดเริ่มเมื่อพร้อม</label>
+        <textarea id="links" rows="3" placeholder="https://shopee.co.th/…&#10;https://s.shopee.co.th/…"></textarea>
+        <div class="row">
+          <button class="btn filled" id="btn-add" type="submit">＋ เพิ่มเข้าคิว</button>
+          <span class="supporting" id="link-count" aria-live="polite"></span>
+        </div>
+      </form>
+
+      <div class="bar">
+        <h2>คิวงาน</h2>
+        <div class="segmented" role="group" aria-label="กรองตามสถานะ" id="filters"></div>
+        <button class="btn filled sm" id="btn-start">▶ เริ่มทั้งหมด</button>
+        <button class="btn tonal sm" id="btn-retry-failed">↻ ลองใหม่ที่ไม่สำเร็จ</button>
+        <button class="btn outlined sm" id="btn-stop">หยุดคิว</button>
+      </div>
+      <div class="grid" id="jobs" role="list" aria-label="งาน"></div>
+      <div class="empty" id="jobs-empty">
+        <p class="empty-title">ยังไม่มีงาน</p>
+        <p>วางลิงก์สินค้า Shopee ด้านบน แล้วกด "เพิ่มเข้าคิว"</p>
+      </div>
+    </section>
+
+    <!-- ================= settings ================= -->
+    <section class="view" id="view-settings" hidden>
+      <div class="surface">
+        <h2>เชื่อม Google Flow (extension)</h2>
+        <p class="supporting">VSO_ai สั่งงาน Flow ผ่าน extension <strong>VSO_ai Flow Bridge</strong> ใน Chrome Profile ที่ล็อกอิน Flow ไว้ — ใช้กับ flow.google.com เท่านั้น ไม่ยุ่งกับ Shopee หรือเว็บอื่น</p>
+        <ol class="steps">
+          <li>เปิด Chrome ด้วย Profile ที่จะใช้ แล้วไปที่ <code>chrome://extensions</code></li>
+          <li>เปิด <strong>Developer mode</strong> (มุมขวาบน) แล้วกด <strong>Load unpacked</strong></li>
+          <li>เลือกโฟลเดอร์ <code id="ext-path">extension</code></li>
+          <li>เปิด flow.google.com ใน Profile นั้นและล็อกอิน — สถานะมุมขวาบนจะเป็นสีเขียว</li>
+        </ol>
+        <p class="supporting">ถ้ามีการอัปเดตไฟล์ extension ให้กด Reload ที่การ์ด extension ใน <code>chrome://extensions</code></p>
+      </div>
+
+      <form class="surface" id="run-form">
+        <h2>การทำงาน</h2>
+        <div class="text-field">
+          <label for="concurrency">จำนวนงานที่รันพร้อมกัน</label>
+          <input type="number" id="concurrency" min="1" max="10" step="1" inputmode="numeric">
+          <small class="supporting">ทุกงานใช้แท็บ Flow เดียวกัน</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="append-info" role="switch">
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span>ใส่รายละเอียดสินค้าต่อท้าย prompt อัตโนมัติ <small class="supporting">(ถ้า prompt มี <code>{{product}}</code> จะใส่ตรงนั้นแทน)</small></span>
+        </label>
+        <div class="row"><button class="btn filled" id="btn-save-run" type="submit">บันทึก</button><span class="supporting" id="run-saved" aria-live="polite"></span></div>
+      </form>
+
+      <div class="surface">
+        <h2>Prompt แต่ละฉาก</h2>
+        <p class="supporting">ฉาก 1 = คลิปแรก 10 วิ (Omni Flash + รูปสินค้า) · ฉาก 2 = คลิปต่อ 10 วิ (ต่อจากคลิปแรก) — งานที่เริ่มสร้างคลิปไปแล้วจะใช้ prompt เดิมของมัน</p>
+        <div id="prompts"></div>
+      </div>
+    </section>
+
+    <!-- ================= log ================= -->
+    <section class="view" id="view-log" hidden>
+      <div class="surface">
+        <div class="row space"><h2>Log</h2><button class="btn outlined sm" id="btn-clear-log">ล้าง Log</button></div>
+        <div class="log" id="log" role="log" aria-live="off"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

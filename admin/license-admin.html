@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>License Admin · Flow2Face / AutomateTik</title>
+<!--
+  License admin for the shared license server (Firestore project
+  "autonimationgt-license", collection "licenses", document id = serial).
+  Used by Flow2Face (extension/lib/license.js) and AutomateTik (server.py).
+  Kept OUTSIDE extension/ so it is never shipped to customers.
+  Sign in with a Firebase Auth admin account (email + password); Firestore Rules
+  decide what that account may read and write. Open this file in Chrome.
+-->
+<style>
+:root {
+  --primary: #e8541c; --on-primary: #fff; --primary-c: #ffe3d6; --on-primary-c: #6b2205;
+  --bg: #fffaf7; --s1: #ffffff; --s2: #fff1ea; --s3: #efe4de;
+  --text: #2a1a14; --text2: #7a645b; --line: #e0c3b5; --line2: #f1ded4;
+  --ok: #14803c; --ok-c: #dcf5e3; --err: #d02b2b; --err-c: #fde2e2; --warn: #9a5b00; --warn-c: #ffefcc; --info: #1f6fd1; --info-c: #e0edff;
+  --r: 14px; --shadow: 0 1px 2px rgba(80,30,10,.06), 0 4px 14px rgba(80,30,10,.05);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.5 "Segoe UI", "Leelawadee UI", "Noto Sans Thai", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+.btn { border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--s2); color: var(--on-primary-c); }
+.btn:hover:not(:disabled) { filter: brightness(.97); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--primary); color: var(--on-primary); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+.btn.ghost { background: transparent; color: var(--text2); }
+.btn.danger { background: var(--err-c); color: var(--err); }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=search], select {
+  width: 100%; background: var(--s1); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 13px; transition: border-color .15s, box-shadow .15s;
+}
+input:hover:not(:focus), select:hover:not(:focus) { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent); }
+input::placeholder { color: var(--text2); opacity: .6; }
+label.f { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+label.f small { font-weight: 400; color: var(--text2); }
+.card { background: var(--s1); border: 1px solid var(--line2); border-radius: 20px; box-shadow: var(--shadow); padding: 18px 20px; }
+.muted { color: var(--text2); }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .02em; }
+
+/* login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login .card { width: min(400px, 100%); display: grid; gap: 12px; padding: 30px 28px; }
+.login h1 { margin: 0; font-size: 22px; }
+.login .err { color: var(--err); font-size: 13px; min-height: 1.2em; margin: 0; }
+.logo { width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #ff8a3d, #e8541c 55%, #b8361a); display: grid; place-items: center; color: #fff; font-size: 26px; box-shadow: 0 6px 18px rgba(232,84,28,.3); }
+
+/* app */
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2); }
+.bar { max-width: 1280px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 14px; }
+.bar .logo { width: 38px; height: 38px; border-radius: 12px; font-size: 19px; }
+.bar h1 { margin: 0; font-size: 18px; }
+.bar .grow { flex: 1; }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; display: grid; gap: 18px; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--s1); border: 1px solid var(--line2); border-radius: 16px; padding: 12px 16px; cursor: pointer; text-align: left; }
+.stat b { display: block; font-size: 24px; line-height: 1.2; }
+.stat span { font-size: 13px; color: var(--text2); }
+.stat[aria-pressed=true] { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.cols { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; align-items: start; }
+.create { position: sticky; top: 80px; display: grid; gap: 12px; }
+.create h2, .list h2 { margin: 0; font-size: 16px; }
+.serial-row { display: flex; gap: 6px; }
+.serial-row input { font-family: ui-monospace, Consolas, monospace; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1.5px solid var(--line); background: var(--s1); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.done-box { background: var(--ok-c); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+.done-box .mono { font-size: 16px; font-weight: 700; color: var(--ok); word-break: break-all; }
+.list { display: grid; gap: 12px; min-width: 0; }
+.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tools input[type=search] { max-width: 320px; border-radius: 999px; padding: 8px 14px; }
+.tools .grow { flex: 1; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--text2); padding: 10px 12px; background: var(--s2); white-space: nowrap; }
+th:first-child { border-radius: 10px 0 0 10px; } th:last-child { border-radius: 0 10px 10px 0; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+tr:hover td { background: color-mix(in srgb, var(--s2) 45%, transparent); }
+.serial { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+td.nw { white-space: nowrap; }
+table { min-width: 820px; }
+.copy { border: 0; background: none; cursor: pointer; padding: 2px 4px; border-radius: 6px; color: var(--text2); }
+.copy:hover { background: var(--s2); color: var(--primary); }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.tag.ok { background: var(--ok-c); color: var(--ok); }
+.tag.off { background: var(--s3); color: var(--text2); }
+.tag.exp { background: var(--err-c); color: var(--err); }
+.tag.soon { background: var(--warn-c); color: var(--warn); }
+.acts { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
+.empty { text-align: center; padding: 40px 10px; color: var(--text2); }
+dialog { border: 0; border-radius: 22px; padding: 22px; width: min(460px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(30, 15, 8, .4); }
+dialog form { display: grid; gap: 12px; }
+dialog h3 { margin: 0; }
+.dlg-acts { display: flex; gap: 8px; justify-content: flex-end; }
+.snack { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2a1a14; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 50; max-width: calc(100vw - 32px); }
+@media (max-width: 980px) { .cols { grid-template-columns: 1fr; } .create { position: static; } .stats { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+
+<!-- ============ sign in ============ -->
+<section class="login" id="login-view" hidden>
+  <form class="card" id="login-form">
+    <div class="logo">🔑</div>
+    <h1>License Admin</h1>
+    <p class="muted" style="margin:0">จัดการโค้ดเข้าใช้งาน Flow2Face / AutomateTik · เข้าสู่ระบบด้วยบัญชี Admin (Firebase)</p>
+    <label class="f">อีเมล<input type="email" id="login-email" autocomplete="username" required></label>
+    <label class="f">รหัสผ่าน<input type="password" id="login-pass" autocomplete="current-password" required></label>
+    <p class="err" id="login-err" role="alert"></p>
+    <button class="btn primary" id="login-btn" type="submit" style="justify-content:center;padding:12px">เข้าสู่ระบบ</button>
+  </form>
+</section>
+
+<!-- ============ admin ============ -->
+<div id="app-view" hidden>
+  <header>
+    <div class="bar">
+      <div class="logo">🔑</div>
+      <h1>License Admin</h1>
+      <span class="muted" style="font-size:13px">Flow2Face · AutomateTik</span>
+      <span class="grow"></span>
+      <span class="muted" id="who" style="font-size:13px"></span>
+      <button class="btn sm" id="btn-reload" type="button">↻ รีเฟรช</button>
+      <button class="btn sm ghost" id="btn-logout" type="button">ออกจากระบบ</button>
+    </div>
+  </header>
+  <main>
+    <div class="stats" id="stats"></div>
+    <div class="cols">
+      <!-- create -->
+      <form class="card create" id="create-form">
+        <h2>＋ สร้างโค้ดใหม่</h2>
+        <label class="f">โค้ด (Serial)
+          <div class="serial-row">
+            <input type="text" id="c-serial" required spellcheck="false" autocomplete="off">
+            <button class="btn sm" id="c-gen" type="button" title="สุ่มใหม่">🎲</button>
+          </div>
+        </label>
+        <label class="f">ชื่อลูกค้า / หมายเหตุ<input type="text" id="c-note" placeholder="เช่น คุณเอ · LINE @abc" autocomplete="off"></label>
+        <div class="f" style="display:grid;gap:6px;font-size:13px;font-weight:600">อายุการใช้งาน
+          <div class="chips" id="c-days"></div>
+          <input type="date" id="c-date" hidden>
+        </div>
+        <div class="two">
+          <label class="f">จำนวนเครื่อง<input type="number" id="c-devices" min="1" max="999" value="1"></label>
+          <label class="f">จำนวน UDID <small>(AutomateTik)</small><input type="number" id="c-udids" min="0" max="999" placeholder="ไม่จำกัด"></label>
+        </div>
+        <p class="muted" id="c-summary" style="margin:0;font-size:13px"></p>
+        <button class="btn primary" id="c-btn" type="submit" style="justify-content:center;padding:11px">สร้างโค้ด</button>
+        <div class="done-box" id="c-done" hidden>
+          <span style="font-size:13px">สร้างแล้ว — ส่งโค้ดนี้ให้ลูกค้า</span>
+          <span class="mono" id="c-done-serial"></span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn sm primary" id="c-copy" type="button">📋 คัดลอกโค้ด</button>
+            <button class="btn sm" id="c-copy-msg" type="button">📋 คัดลอกข้อความส่งลูกค้า</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- list -->
+      <section class="card list">
+        <div class="tools">
+          <h2 id="list-title">โค้ดทั้งหมด</h2>
+          <span class="grow"></span>
+          <input type="search" id="q" placeholder="ค้นหาโค้ด / ชื่อลูกค้า">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>โค้ด</th><th>ลูกค้า / หมายเหตุ</th><th>สถานะ</th><th>หมดอายุ</th><th>เครื่อง</th><th>สร้างเมื่อ</th><th style="text-align:right">จัดการ</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty" hidden></p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- edit dialog -->
+<dialog id="edit-dlg">
+  <form method="dialog" id="edit-form">
+    <h3>แก้ไขโค้ด <span class="mono" id="e-serial"></span></h3>
+    <label class="f">ชื่อลูกค้า / หมายเหตุ<input type="text" id="e-note" autocomplete="off"></label>
+    <label class="f">วันหมดอายุ <small>(เว้นว่าง = ไม่หมดอายุ)</small><input type="date" id="e-date"></label>
+    <div class="chips" id="e-add"></div>
+    <div class="two">
+      <label class="f">จำนวนเครื่อง<input type="number" id="e-devices" min="1" max="999"></label>
+      <label class="f">จำนวน UDID<input type="number" id="e-udids" min="0" max="999" placeholder="ไม่จำกัด"></label>
+    </div>
+    <label class="f">สถานะ
+      <select id="e-status"><option value="active">เปิดใช้งาน</option><option value="disabled">ปิดใช้งาน</option></select>
+    </label>
+    <div class="dlg-acts">
+      <button class="btn ghost" value="cancel" formnovalidate>ยกเลิก</button>
+      <button class="btn primary" id="e-save" value="save">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="snack" id="snack" role="status" hidden></div>
+
+<script type="module">
+const PROJECT = "autonimationgt-license";
+const API_KEY = "AIzaSyCmlpiiOOLWFh7c8z-IHYKtUzia6AaK_Ps";
+const DB = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+const SESSION_KEY = "license-admin-session";
+const DAY = 86_400_000;
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- helpers
+let snackTimer;
+function snack(text) {
+  const s = $("snack"); s.textContent = text; s.hidden = false;
+  clearTimeout(snackTimer); snackTimer = setTimeout(() => { s.hidden = true; }, 3500);
+}
+function el(tag, props = {}, kids = []) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("aria-") || k === "title") n.setAttribute(k, v); else n[k] = v;
+  }
+  for (const c of [].concat(kids)) if (c != null && c !== false) n.append(c);
+  return n;
+}
+const fmtDate = (ms) => new Date(ms).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+const toDateInput = (ms) => { const d = new Date(ms); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const endOfDay = (dateStr) => new Date(`${dateStr}T23:59:59`).getTime();
+async function copy(text, what = "คัดลอกแล้ว") { try { await navigator.clipboard.writeText(text); snack(what); } catch { prompt("คัดลอกข้อความนี้", text); } }
+
+/** XXXX-XXXX-XXXX-XXXX without look-alike characters (0/O, 1/I/L). */
+function newSerial() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const chars = [...bytes].map((b) => abc[b % abc.length]).join("");
+  return chars.match(/.{4}/g).join("-");
+}
+
+// ---------------------------------------------------------------- auth (Firebase email + password)
+let session = null; // { email, idToken, refreshToken, expiresAt }
+try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { session = null; }
+const saveSession = () => (session ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(SESSION_KEY));
+
+const AUTH_ERRORS = {
+  INVALID_LOGIN_CREDENTIALS: "อีเมลหรือรหัสผ่านไม่ถูกต้อง", INVALID_PASSWORD: "รหัสผ่านไม่ถูกต้อง", EMAIL_NOT_FOUND: "ไม่พบบัญชีนี้",
+  USER_DISABLED: "บัญชีนี้ถูกปิด", TOO_MANY_ATTEMPTS_TRY_LATER: "ลองผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
+  OPERATION_NOT_ALLOWED: "โปรเจกต์นี้ยังไม่เปิดการเข้าสู่ระบบด้วยอีเมล/รหัสผ่าน (Firebase Console → Authentication)",
+};
+async function signIn(email, password) {
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const code = String(data?.error?.message || "").split(" ")[0]; throw new Error(AUTH_ERRORS[code] || code || "เข้าสู่ระบบไม่สำเร็จ"); }
+  session = { email: data.email, idToken: data.idToken, refreshToken: data.refreshToken, expiresAt: Date.now() + Number(data.expiresIn || 3600) * 1000 };
+  saveSession();
+}
+async function idToken() {
+  if (!session) throw new Error("ยังไม่ได้เข้าสู่ระบบ");
+  if (Date.now() < session.expiresAt - 60_000) return session.idToken;
+  const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: session.refreshToken }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { logout("หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่"); throw new Error("หมดเวลาเข้าสู่ระบบ"); }
+  session = { ...session, idToken: data.id_token, refreshToken: data.refresh_token, expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000 };
+  saveSession();
+  return session.idToken;
+}
+
+// ---------------------------------------------------------------- Firestore REST
+async function fs(path, { method = "GET", body, query = "" } = {}) {
+  const res = await fetch(`${DB}/${path}${query ? `?${query}` : ""}`, {
+    method, headers: { Authorization: `Bearer ${await idToken()}`, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 204) return {};
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error?.message || res.statusText;
+    if (res.status === 403) throw new Error(`บัญชีนี้ไม่มีสิทธิ์ (${msg}) — ตรวจ Firestore Rules ให้บัญชี admin อ่าน/เขียน licenses ได้`);
+    if (res.status === 409) throw new Error("มีโค้ดนี้อยู่แล้ว");
+    if (res.status === 404) throw new Error("ไม่พบโค้ดนี้");
+    throw new Error(msg);
+  }
+  return data;
+}
+const S = (v) => ({ stringValue: String(v) });
+const I = (v) => ({ integerValue: String(Math.round(v)) });
+const T = (ms) => ({ timestampValue: new Date(ms).toISOString() });
+const NULL = { nullValue: null };
+
+/** Firestore document → plain license row. Unknown fields (e.g. AutomateTik "channels") are left alone on save. */
+function fromDoc(doc) {
+  const f = doc.fields || {};
+  const num = (k) => { const v = f[k]?.integerValue ?? f[k]?.doubleValue; return v == null ? null : Number(v); };
+  const ts = (k) => (f[k]?.timestampValue ? Date.parse(f[k].timestampValue) : null);
+  return {
+    serial: decodeURIComponent(doc.name.split("/").pop()),
+    status: String(f.status?.stringValue || "").toLowerCase() || "active",
+    expiresAt: ts("expiresAt"),
+    note: f.note?.stringValue || "",
+    maxDevices: num("maxDevices"),
+    maxUdids: num("maxUdids"),
+    channels: f.channels?.arrayValue?.values?.length || 0,
+    createdAt: ts("createdAt") || Date.parse(doc.createTime),
+  };
+}
+async function listAll() {
+  const out = [];
+  let token = "";
+  do {
+    const data = await fs("licenses", { query: `pageSize=300${token ? `&pageToken=${encodeURIComponent(token)}` : ""}` });
+    out.push(...(data.documents || []).map(fromDoc));
+    token = data.nextPageToken || "";
+  } while (token);
+  return out;
+}
+const docPath = (serial) => `licenses/${encodeURIComponent(serial)}`;
+/** Update only the given fields (keeps channels and anything else on the document). */
+async function patch(serial, fields) {
+  const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`).join("&");
+  return fs(docPath(serial), { method: "PATCH", body: { fields }, query: `${mask}&currentDocument.exists=true` });
+}
+
+// ---------------------------------------------------------------- state + render
+let rows = [];
+let view = "all";
+const now = () => Date.now();
+const kind = (r) => (r.status !== "active" ? "off" : r.expiresAt && r.expiresAt <= now() ? "exp" : r.expiresAt && r.expiresAt - now() < 7 * DAY ? "soon" : "ok");
+const VIEWS = [
+  { key: "all", label: "ทั้งหมด", match: () => true },
+  { key: "ok", label: "ใช้งานอยู่", match: (r) => kind(r) === "ok" || kind(r) === "soon" },
+  { key: "soon", label: "ใกล้หมด (7 วัน)", match: (r) => kind(r) === "soon" },
+  { key: "exp", label: "หมดอายุ", match: (r) => kind(r) === "exp" },
+  { key: "off", label: "ปิดใช้งาน", match: (r) => kind(r) === "off" },
+];
+
+function renderStats() {
+  $("stats").replaceChildren(...VIEWS.map((v) => {
+    const b = el("button", { type: "button", class: "stat", "aria-pressed": String(view === v.key) }, [el("b", { textContent: String(rows.filter(v.match).length) }), el("span", { textContent: v.label })]);
+    b.addEventListener("click", () => { view = v.key; render(); });
+    return b;
+  }));
+}
+
+function statusTag(r) {
+  const k = kind(r);
+  const text = { ok: "ใช้งานได้", soon: "ใกล้หมดอายุ", exp: "หมดอายุ", off: "ปิดใช้งาน" }[k];
+  return el("span", { class: `tag ${k}`, textContent: text });
+}
+function expiryCell(r) {
+  if (!r.expiresAt) return el("span", { class: "muted", textContent: "ไม่หมดอายุ" });
+  const left = r.expiresAt - now();
+  const text = left > 0 ? `เหลือ ${Math.ceil(left / DAY)} วัน` : `เลยมา ${Math.max(1, Math.floor(-left / DAY))} วัน`;
+  return el("span", {}, [fmtDate(r.expiresAt), el("br"), el("small", { class: "muted", textContent: text })]);
+}
+
+function render() {
+  renderStats();
+  const q = $("q").value.trim().toLowerCase();
+  const v = VIEWS.find((x) => x.key === view);
+  const shown = rows.filter(v.match)
+    .filter((r) => !q || r.serial.toLowerCase().includes(q) || r.note.toLowerCase().includes(q))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  $("list-title").textContent = `${v.label} (${shown.length})`;
+  $("rows").replaceChildren(...shown.map((r) => {
+    const cp = el("button", { type: "button", class: "copy", textContent: "📋", title: "คัดลอกโค้ด" });
+    cp.addEventListener("click", () => copy(r.serial, `คัดลอก ${r.serial} แล้ว`));
+    const add30 = el("button", { type: "button", class: "btn sm", textContent: "+30 วัน", title: "ต่ออายุ 30 วัน" });
+    add30.addEventListener("click", () => extend(r, 30, add30));
+    const toggle = el("button", { type: "button", class: "btn sm", textContent: r.status === "active" ? "⏸ ปิด" : "▶ เปิด", title: r.status === "active" ? "ปิดใช้งาน (ลูกค้าจะใช้ไม่ได้)" : "เปิดใช้งานอีกครั้ง" });
+    toggle.addEventListener("click", () => setStatus(r, r.status === "active" ? "disabled" : "active", toggle));
+    const edit = el("button", { type: "button", class: "btn sm", textContent: "✏️", title: "แก้ไข" });
+    edit.addEventListener("click", () => openEdit(r));
+    const del = el("button", { type: "button", class: "btn sm danger", textContent: "🗑", title: "ลบโค้ด" });
+    del.addEventListener("click", () => remove(r, del));
+    const devices = [r.maxDevices ?? 1, r.maxUdids != null ? ` · UDID ${r.channels}/${r.maxUdids}` : r.channels ? ` · UDID ${r.channels}` : ""].join("");
+    return el("tr", {}, [
+      el("td", {}, el("span", { class: "serial" }, [el("span", { class: "mono", textContent: r.serial }), cp])),
+      el("td", { textContent: r.note || "—" }),
+      el("td", {}, statusTag(r)),
+      el("td", { class: "nw" }, expiryCell(r)),
+      el("td", { textContent: devices }),
+      el("td", { class: "muted nw", textContent: r.createdAt ? fmtDate(r.createdAt) : "—" }),
+      el("td", {}, el("div", { class: "acts" }, [add30, toggle, edit, del])),
+    ]);
+  }));
+  $("empty").hidden = shown.length > 0;
+  $("empty").textContent = rows.length ? "ไม่พบโค้ดที่ตรงกับการค้นหา" : "ยังไม่มีโค้ด — สร้างโค้ดแรกทางซ้าย";
+}
+
+async function load() {
+  $("btn-reload").disabled = true;
+  try {
+    rows = await listAll();
+    render();
+  } catch (error) {
+    snack(error.message);
+    $("empty").hidden = false; $("empty").textContent = error.message;
+  } finally {
+    $("btn-reload").disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------- actions
+async function busy(button, fn) {
+  button.disabled = true;
+  try { await fn(); } catch (error) { snack(error.message); } finally { button.disabled = false; }
+}
+function extend(r, days, button) {
+  const base = Math.max(now(), r.expiresAt || now());
+  const next = base + days * DAY;
+  return busy(button, async () => {
+    await patch(r.serial, { expiresAt: T(next) });
+    r.expiresAt = next; render(); snack(`ต่ออายุ ${r.serial} ถึง ${fmtDate(next)}`);
+  });
+}
+function setStatus(r, status, button) {
+  return busy(button, async () => {
+    await patch(r.serial, { status: S(status) });
+    r.status = status; render(); snack(status === "active" ? `เปิดใช้งาน ${r.serial} แล้ว` : `ปิดใช้งาน ${r.serial} แล้ว`);
+  });
+}
+function remove(r, button) {
+  if (!confirm(`ลบโค้ด ${r.serial}${r.note ? ` (${r.note})` : ""} ถาวร?\nลูกค้าที่ใช้โค้ดนี้จะเข้าโปรแกรมไม่ได้ และกู้คืนไม่ได้`)) return;
+  return busy(button, async () => {
+    await fs(docPath(r.serial), { method: "DELETE" });
+    rows = rows.filter((x) => x !== r); render(); snack(`ลบ ${r.serial} แล้ว`);
+  });
+}
+
+// edit dialog
+let editing = null;
+function openEdit(r) {
+  editing = r;
+  $("e-serial").textContent = r.serial;
+  $("e-note").value = r.note;
+  $("e-date").value = r.expiresAt ? toDateInput(r.expiresAt) : "";
+  $("e-devices").value = r.maxDevices ?? 1;
+  $("e-udids").value = r.maxUdids ?? "";
+  $("e-status").value = r.status === "active" ? "active" : "disabled";
+  $("e-add").replaceChildren(...[30, 90, 365].map((d) => {
+    const b = el("button", { type: "button", class: "chip", textContent: `+${d} วัน` });
+    b.addEventListener("click", () => {
+      const cur = $("e-date").value ? endOfDay($("e-date").value) : 0;
+      $("e-date").value = toDateInput(Math.max(now(), cur) + d * DAY);
+    });
+    return b;
+  }));
+  $("edit-dlg").showModal();
+}
+$("edit-dlg").addEventListener("close", async () => {
+  if ($("edit-dlg").returnValue !== "save" || !editing) return;
+  const r = editing; editing = null;
+  const date = $("e-date").value;
+  const udids = $("e-udids").value.trim();
+  const fields = {
+    note: S($("e-note").value.trim()),
+    expiresAt: date ? T(endOfDay(date)) : NULL,
+    maxDevices: I(Math.max(1, Number($("e-devices").value) || 1)),
+    maxUdids: udids === "" ? NULL : I(Math.max(0, Number(udids))),
+    status: S($("e-status").value),
+  };
+  try {
+    await patch(r.serial, fields);
+    Object.assign(r, {
+      note: fields.note.stringValue, expiresAt: date ? endOfDay(date) : null, maxDevices: Number(fields.maxDevices.integerValue),
+      maxUdids: udids === "" ? null : Number(fields.maxUdids.integerValue), status: fields.status.stringValue,
+    });
+    render(); snack(`บันทึก ${r.serial} แล้ว`);
+  } catch (error) { snack(error.message); }
+});
+
+// create form
+const DURATIONS = [[7, "7 วัน"], [30, "30 วัน"], [90, "90 วัน"], [180, "180 วัน"], [365, "1 ปี"], [0, "ไม่หมดอายุ"], [-1, "เลือกวัน…"]];
+let duration = 30;
+function renderDurations() {
+  $("c-days").replaceChildren(...DURATIONS.map(([d, label]) => {
+    const b = el("button", { type: "button", class: "chip", textContent: label, "aria-pressed": String(duration === d) });
+    b.addEventListener("click", () => { duration = d; renderDurations(); });
+    return b;
+  }));
+  $("c-date").hidden = duration !== -1;
+  if (duration === -1 && !$("c-date").value) $("c-date").value = toDateInput(now() + 30 * DAY);
+  $("c-summary").textContent = `หมดอายุ: ${createExpiry() ? fmtDate(createExpiry()) : "ไม่หมดอายุ"}`;
+}
+function createExpiry() {
+  if (duration === 0) return null;
+  if (duration === -1) return $("c-date").value ? endOfDay($("c-date").value) : null;
+  return now() + duration * DAY;
+}
+$("c-date").addEventListener("change", renderDurations);
+$("c-gen").addEventListener("click", () => { $("c-serial").value = newSerial(); });
+$("create-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const serial = $("c-serial").value.trim().toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9-]{3,63}$/.test(serial)) { snack("โค้ดใช้ได้เฉพาะ A-Z, 0-9 และ - (4–64 ตัว)"); return; }
+  const exp = createExpiry();
+  if (exp && exp <= now()) { snack("วันหมดอายุต้องเป็นวันในอนาคต"); return; }
+  const udids = $("c-udids").value.trim();
+  const fields = {
+    status: S("active"),
+    note: S($("c-note").value.trim()),
+    maxDevices: I(Math.max(1, Number($("c-devices").value) || 1)),
+    createdAt: T(now()),
+    ...(exp ? { expiresAt: T(exp) } : {}),
+    ...(udids !== "" ? { maxUdids: I(Math.max(0, Number(udids))) } : {}),
+  };
+  await busy($("c-btn"), async () => {
+    const doc = await fs("licenses", { method: "POST", body: { fields }, query: `documentId=${encodeURIComponent(serial)}` });
+    rows.unshift(fromDoc(doc));
+    $("c-done").hidden = false;
+    $("c-done-serial").textContent = serial;
+    $("c-note").value = ""; $("c-serial").value = newSerial();
+    render();
+    snack(`สร้างโค้ด ${serial} แล้ว`);
+  });
+});
+$("c-copy").addEventListener("click", () => copy($("c-done-serial").textContent, "คัดลอกโค้ดแล้ว"));
+$("c-copy-msg").addEventListener("click", () => {
+  const serial = $("c-done-serial").textContent;
+  const r = rows.find((x) => x.serial === serial);
+  const exp = r?.expiresAt ? fmtDate(r.expiresAt) : "ไม่มีวันหมดอายุ";
+  copy(`โค้ดเข้าใช้งานของคุณ: ${serial}\nใช้ได้ถึง: ${exp}\nวิธีใช้: กดไอคอนโปรแกรมบนแถบเครื่องมือ Chrome → วางโค้ด → เข้าสู่ระบบ`, "คัดลอกข้อความแล้ว");
+});
+
+// ---------------------------------------------------------------- sign in / out
+function showApp() {
+  $("login-view").hidden = true;
+  $("app-view").hidden = false;
+  $("who").textContent = session.email;
+  $("c-serial").value = newSerial();
+  renderDurations();
+  void load();
+}
+function logout(message = "") {
+  session = null; saveSession(); rows = [];
+  $("app-view").hidden = true;
+  $("login-view").hidden = false;
+  $("login-err").textContent = message;
+}
+$("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("login-btn").disabled = true; $("login-err").textContent = "";
+  try {
+    await signIn($("login-email").value.trim(), $("login-pass").value);
+    $("login-pass").value = "";
+    showApp();
+  } catch (error) {
+    $("login-err").textContent = error.message;
+  } finally {
+    $("login-btn").disabled = false;
+  }
+});
+$("btn-logout").addEventListener("click", () => logout());
+$("btn-reload").addEventListener("click", load);
+$("q").addEventListener("input", render);
+
+if (session) showApp(); else logout();
+</script>
+</body>
+</html>

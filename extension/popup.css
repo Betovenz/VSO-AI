@@ -1,0 +1,71 @@
+/* ShopFlowV1 toolbar popup — same Material 3 tokens as app.css. */
+:root {
+  --primary: #a33f1e; --on-primary: #fff; --primary-container: #ffdbcf; --on-primary-container: #3a0b00;
+  --surface: #fff8f6; --surface-1: #fbefeb; --surface-2: #f6e6e1; --surface-3: #f0ddd7;
+  --on-surface: #231917; --on-surface-variant: #53433f; --outline: #85736e; --outline-variant: #d8c2bc;
+  --ok: #146c2e; --ok-c: #b7f1bf; --err: #ba1a1a; --err-c: #ffdad6; --info: #1b5e9a; --info-c: #d3e4ff;
+  --warn: #8a5100; --warn-c: #ffddb5;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #ffb59c; --on-primary: #5d1900; --primary-container: #7f2a0a; --on-primary-container: #ffdbcf;
+    --surface: #1a110f; --surface-1: #231917; --surface-2: #2d211e; --surface-3: #372b28;
+    --on-surface: #f1dfda; --on-surface-variant: #d8c2bc; --outline: #a08c87; --outline-variant: #53433f;
+    --ok: #9cd5a4; --ok-c: #0c4b1f; --err: #ffb4ab; --err-c: #93000a; --info: #a3c9ff; --info-c: #00447a;
+    --warn: #ffb95c; --warn-c: #663c00;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  width: 340px; background: var(--surface); color: var(--on-surface);
+  font: 14px/1.45 "Segoe UI", "Leelawadee UI", "Noto Sans Thai", system-ui, sans-serif;
+}
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+.wrap { padding: 16px; display: grid; gap: 12px; }
+.muted { color: var(--on-surface-variant); font-size: 12.5px; }
+
+.btn {
+  appearance: none; border: 0; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px;
+  text-decoration: none;
+}
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.filled { background: var(--primary); color: var(--on-primary); }
+.btn.filled:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.btn.block { width: 100%; padding: 12px 18px; font-size: 15px; }
+
+.flow { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+.flow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--outline); }
+.flow.ok .dot { background: var(--ok); }
+.flow.bad .dot { background: var(--warn); }
+
+.footer { display: flex; justify-content: space-between; align-items: center; }
+
+.hero { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 18px 8px 6px; }
+.hero img { width: 76px; height: 76px; border-radius: 22px; box-shadow: 0 6px 18px rgba(163,63,30,.28); }
+.hero h1 { font-size: 20px; margin: 8px 0 0; }
+.hero p { margin: 0; }
+
+
+/* login (one serial) */
+[hidden] { display: none !important; }
+.login { display: grid; gap: 8px; }
+.login label { font-weight: 600; font-size: 13.5px; }
+.login input {
+  width: 100%; font: inherit; font-size: 15px; letter-spacing: .02em; color: var(--on-surface);
+  background: var(--surface); border: 1.5px solid var(--outline-variant); border-radius: 12px; padding: 11px 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.login input::placeholder { color: var(--on-surface-variant); opacity: .6; letter-spacing: 0; }
+.login input:hover:not(:focus) { border-color: var(--outline); }
+.login input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent); }
+.err { margin: 0; min-height: 1.2em; font-size: 12.5px; color: var(--err); }
+.session { display: grid; gap: 10px; }
+.who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.lic { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--ok-c); color: var(--ok); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lic .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.link { margin-left: auto; border: 0; background: none; padding: 2px 4px; font: inherit; font-size: 12.5px; color: var(--on-surface-variant); text-decoration: underline; cursor: pointer; }
+.link:hover { color: var(--err); }

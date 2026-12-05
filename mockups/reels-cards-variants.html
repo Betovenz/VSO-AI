@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — การ์ดรอโพสต์ 4 แบบ</title>
+<!-- ใช้สไตล์จริงของแอป แล้วทับเฉพาะการ์ด -->
+<link rel="stylesheet" href="../extension/app.css">
+<style>
+.switcher{position:sticky;top:0;z-index:20;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .desc{flex-basis:100%;font-size:13px;opacity:.75;padding:2px 4px 0}
+.appbar{top:62px}
+.vthumb .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}
+.cap-preview:hover{color:var(--on-surface)}
+
+/* ================= shared tidy rules (1–4) ================= */
+/* every card in a row gets the same height; footer always sits on the bottom edge */
+body:not([data-v="now"]) .reels-grid{grid-auto-rows:1fr}
+.k-btn{min-width:108px;justify-content:center}
+.k-slot{min-height:1.45em}
+.k-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;font-weight:600;min-height:2.8em}
+.k-cap{min-height:2.9em}
+.k-line{font-size:13px;color:var(--on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1.5em}
+.k-line.err{color:var(--err)}
+.k-line .link-btn{color:var(--err);text-decoration:underline;padding:0 2px}
+.k-ghost{visibility:hidden}
+
+/* ---------- 1: horizontal, fixed slots ---------- */
+[data-v="1"] .reel-card{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 12px;padding:12px}
+[data-v="1"] .reel-card .body{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:6px}
+[data-v="1"] .k-top{display:flex;gap:8px;align-items:center;min-width:0}
+[data-v="1"] .k-top .k-line{flex:1;min-width:0}
+[data-v="1"] .foot{display:flex;gap:6px;align-items:center;padding-top:8px;border-top:1px solid var(--outline-variant);margin-top:4px}
+
+/* ---------- 2: vertical tiles ---------- */
+[data-v="2"] .reels-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+[data-v="2"] .reel-card{display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden}
+[data-v="2"] .vthumb-wrap{align-self:stretch}
+[data-v="2"] .vthumb{width:100%;aspect-ratio:5/4;border-radius:0}
+[data-v="2"] .vthumb-wrap .badge{position:absolute;right:8px;top:8px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+[data-v="2"] .vthumb-wrap .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 7px;border-radius:6px}
+[data-v="2"] .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+[data-v="2"] .foot{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center;margin-top:auto;padding-top:8px}
+[data-v="2"] .foot .k-btn{min-width:0;width:100%}
+
+/* ---------- 3: one row per clip, aligned columns ---------- */
+[data-v="3"] .reels-grid{grid-template-columns:1fr;gap:0;grid-auto-rows:auto;background:var(--surface-1);border:1px solid var(--outline-variant);border-radius:var(--radius-l);overflow:hidden;box-shadow:var(--shadow)}
+[data-v="3"] .k-colhead,[data-v="3"] .reel-card{display:grid;grid-template-columns:22px 44px minmax(140px,1fr) minmax(0,1.1fr) 96px 172px;gap:12px;align-items:center;padding:10px 14px}
+[data-v="3"] .k-colhead{background:var(--surface-2);font-size:12.5px;font-weight:600;color:var(--on-surface-variant);padding-top:8px;padding-bottom:8px}
+[data-v="3"] .reel-card{border:0;border-top:1px solid var(--outline-variant);border-radius:0;box-shadow:none}
+[data-v="3"] .reel-card.selected{outline:0;box-shadow:inset 3px 0 0 var(--primary)}
+[data-v="3"] .vthumb{width:44px;border-radius:8px}
+[data-v="3"] .vthumb .play{width:22px;height:22px;font-size:9px}
+[data-v="3"] .vthumb .ph{font-size:20px}
+[data-v="3"] .k-title{min-height:0}
+[data-v="3"] .cap-preview{font-size:13px}
+[data-v="3"] .foot{display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:nowrap}
+[data-v="3"] .foot .btn.outlined:first-child{padding:6px 9px}
+[data-v="3"] .k-btn{min-width:92px}
+[data-v="3"] .reels-head{display:none}
+body[data-v="3"] .reels-grid{grid-auto-rows:auto}
+
+/* ---------- 4: grouped by status ---------- */
+[data-v="4"] .reels-grid{display:block}
+[data-v="4"] .k-group{margin-bottom:22px}
+[data-v="4"] .k-ghead{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--outline-variant)}
+[data-v="4"] .k-ghead h3{font-size:15px}
+[data-v="4"] .k-ghead .n{font-size:12px;background:var(--surface-3);border-radius:var(--pill);padding:0 8px;color:var(--on-surface-variant);font-weight:600}
+[data-v="4"] .k-ghead .dotc{width:10px;height:10px;border-radius:50%}
+[data-v="4"] .k-gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:12px;grid-auto-rows:1fr}
+[data-v="4"] .reel-card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 12px;padding:12px 12px 12px 14px;border-left:4px solid var(--sc)}
+[data-v="4"] .vthumb{width:72px}
+[data-v="4"] .reel-card .body{display:grid;grid-template-rows:auto auto 1fr auto;gap:4px}
+[data-v="4"] .foot{display:flex;gap:6px;align-items:center;padding-top:6px}
+
+@media (max-width:900px){
+  [data-v="3"] .k-colhead{display:none}
+  [data-v="3"] .reel-card{grid-template-columns:30px 48px minmax(0,1fr);grid-template-areas:"c t i" "c t s" "c t f"}
+  [data-v="3"] .k-c{display:none}
+}
+</style>
+</head>
+<body data-v="1">
+<div class="switcher" role="group" aria-label="เลือกแบบ">
+  <b>การ์ดหน้ารอโพสต์</b>
+  <button data-v="now">ปัจจุบัน</button>
+  <button data-v="1">1 · ช่องคงที่ เรียงตรงกัน</button>
+  <button data-v="2">2 · การ์ดแนวตั้ง</button>
+  <button data-v="3">3 · แถวเดียว คอลัมน์ตรง</button>
+  <button data-v="4">4 · แยกกลุ่มตามสถานะ</button>
+  <span class="desc" id="desc"></span>
+</div>
+
+<header class="appbar">
+  <div class="brand"><div class="logo">S</div><div><h1>ShopFlowV1</h1><small>ลิงก์ Shopee → คลิปรีวิว AI</small></div></div>
+  <nav class="nav"><button class="nav-item">สร้างวิดีโอ</button><button class="nav-item" aria-current="page">รอโพสต์</button><button class="nav-item">ประวัติ</button><button class="nav-item">ตั้งค่า</button></nav>
+  <div class="flow-status"><span class="dot" style="background:#22c55e"></span><span>Flow พร้อมใช้งาน</span></div>
+</header>
+
+<main>
+<section class="view">
+  <div class="reels-top">
+    <span class="folder-chip"><span>📁</span><span>ShopFlow · 9 คลิป</span><button class="icon-btn" title="สแกน">↻</button><button class="icon-btn" title="เลือกโฟลเดอร์">⋯</button></span>
+    <span class="fb-chip ok">f ร้านของใช้น่ารัก</span>
+    <span class="grow" style="flex:1"></span>
+    <span class="supporting small">คลิปที่โพสต์แล้วย้ายไป trash/ และลบเองหลัง 24 ชม.</span>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="reels-layout">
+    <div>
+      <div class="reels-head">
+        <label class="selall"><input type="checkbox"> <span>เลือกทั้งหมด</span></label>
+        <span class="supporting small">ติ๊กเลือกแล้วโพสต์หรือตั้งเวลาเป็นชุดจากแถบด้านล่าง</span>
+      </div>
+      <div class="reels-grid" id="list" role="list"></div>
+    </div>
+    <aside class="reels-side">
+      <div class="side-card">
+        <div class="row space"><h2>ตารางโพสต์</h2><span class="supporting small">รอโพสต์ 3 · โพสต์แล้ว 2</span></div>
+        <div class="timeline">
+          <div class="tl-day">เมื่อวาน</div>
+          <div class="tl-item posted"><div class="time">19:00</div><div class="name one-line">ร่มพับ 3 ตอน กัน UV</div><div class="meta">โพสต์แล้ว</div></div>
+          <div class="tl-item posted"><div class="time">21:00</div><div class="name one-line">กระเป๋าผ้าแคนวาส มินิมอล</div><div class="meta">โพสต์แล้ว</div></div>
+          <div class="tl-day">วันนี้</div>
+          <div class="tl-item posting"><div class="time">ตอนนี้</div><div class="name one-line">แก้วกาแฟเซรามิก ฝาไม้ ทรงมินิมอล</div><div class="meta">กำลังอัปโหลดไป Facebook</div></div>
+          <div class="tl-item waiting"><div class="time">14:30</div><div class="name one-line">เคสโทรศัพท์กันกระแทก ใส</div><div class="meta">รอคิวในแอป — เปิดแท็บนี้ไว้</div></div>
+          <div class="tl-item scheduled"><div class="time">19:00</div><div class="name one-line">ไฟ LED เส้น 5 เมตร รีโมท</div><div class="meta">ตั้งเวลาไว้ใน Facebook แล้ว</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="selectbar reels-bar" role="region">
+    <b>เลือก 2 คลิป</b>
+    <select aria-label="รูปแบบการโพสต์"><option>โพสต์เลย ทยอยลง</option><option>ตั้งเวลาเริ่ม</option></select>
+    <label class="inline">ห่าง <input type="number" value="15" id="reels-interval-min"> นาที</label>
+    <button class="btn sm">ลบ</button><button class="btn sm">ยกเลิกเลือก</button><button class="btn sm go">🚀 โพสต์ 2 คลิป</button>
+  </div>
+</section>
+</main>
+
+<script>
+const REEL_STATUS={ready:"พร้อมโพสต์",waiting:"รอคิวโพสต์",posting:"กำลังโพสต์…",scheduled:"ตั้งเวลาแล้ว",posted:"โพสต์แล้ว",failed:"ไม่สำเร็จ"};
+const REEL_BADGE={ready:"done",waiting:"queued",posting:"running",scheduled:"running",posted:"pending",failed:"failed"};
+const SC={ready:"var(--ok)",waiting:"var(--warn)",posting:"var(--info)",scheduled:"var(--info)",failed:"var(--err)"};
+const items=[
+  {s:"failed",t:"หมอนรองคอเมมโมรี่โฟม",cap:"นั่งรถนานก็ไม่เมื่อย 😴 รองรับสรีระคอ ผ้าระบายอากาศ\n#หมอนรองคอ",fb:"Token หมดอายุ",e:"🛏️",bg:"#f3d9cf",file:"หมอนรองคอ.mp4",ago:"2 ชม.ที่แล้ว"},
+  {s:"failed",t:"ชุดแปรงแต่งหน้า 12 ชิ้น ขนนุ่มพิเศษ พร้อมกระเป๋าหนัง PU สีชมพูพาสเทล",cap:"ปัดเกลี่ยง่าย ขนไม่หลุด 💄",err:"Facebook ตอบกลับ (#100) The video file you selected is in a format that we don't support.",e:"💄",bg:"#f8d7e3",file:"แปรงแต่งหน้า.mp4",ago:"3 ชม.ที่แล้ว"},
+  {s:"ready",t:"ที่ชาร์จไร้สาย 15W พับได้ ชาร์จเร็ว รองรับ iPhone และ Android ทุกรุ่น",cap:"ชาร์จไวไม่ต้องเสียบสาย 🔌 พับเก็บได้ พกใส่กระเป๋าสบาย รองรับทุกรุ่นที่ชาร์จไร้สายได้\n\n👉 พิกัดในคอมเมนต์\n#ที่ชาร์จไร้สาย #ของมันต้องมี",e:"🔌",bg:"#dfe7f5",file:"ที่ชาร์จไร้สาย.mp4",ago:"20 นาทีที่แล้ว",sel:true},
+  {s:"ready",t:"กระบอกน้ำเก็บความเย็น 900ml",cap:"เย็นนาน 24 ชม. 🧊",e:"🥤",bg:"#d7efe9",file:"กระบอกน้ำ 900ml.mp4",ago:"35 นาทีที่แล้ว",sel:true},
+  {s:"ready",t:"พัดลมพกพา USB",cap:"",e:"🌬️",bg:"#e3f1d6",file:"พัดลมพกพา.mp4",ago:"1 ชม.ที่แล้ว"},
+  {s:"posting",t:"แก้วกาแฟเซรามิก ฝาไม้ ทรงมินิมอล",cap:"มินิมอลสายคาเฟ่ต้องมี ☕ เซรามิกเนื้อหนา จับแล้วไม่ร้อนมือ ฝาไม้แท้\n#แก้วกาแฟ #คาเฟ่ที่บ้าน",e:"☕",bg:"#efe1d2",file:"แก้วกาแฟ.mp4",ago:"1 ชม.ที่แล้ว"},
+  {s:"waiting",t:"เคสโทรศัพท์กันกระแทก ใส",cap:"ตกจากโต๊ะก็ไม่หวั่น 📱 ใสไม่เหลือง\n#เคสมือถือ",at:"วันนี้ 14:30",e:"📱",bg:"#e6e0f5",file:"เคส iPhone 15.mp4",ago:"2 ชม.ที่แล้ว"},
+  {s:"scheduled",t:"ไฟ LED เส้น 5 เมตร รีโมท เปลี่ยนสีได้ 16 สี ซิงค์เพลงได้",cap:"เปลี่ยนห้องธรรมดาให้ปังใน 5 นาที ✨\n#ไฟLED #แต่งห้อง",at:"วันนี้ 19:00",e:"💡",bg:"#fbefc8",file:"ไฟ LED.mp4",ago:"4 ชม.ที่แล้ว"},
+];
+const TABS=[["all","ทั้งหมด",8],["ready","พร้อมโพสต์",3],["scheduled","ตั้งเวลา / กำลังโพสต์",3],["failed","ไม่สำเร็จ",2]];
+
+const el=(tag,a={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(v==null||v===false)continue;if(k==="class")n.className=v;else if(k==="style")n.style.cssText=v;else if(k==="text")n.textContent=v;else n.setAttribute(k,v===true?"":v);}for(const k of kids.flat())if(k!=null&&k!==false)n.append(k);return n;};
+const canSel=i=>i.s==="ready"||i.s==="failed";
+const badge=i=>el("span",{class:`badge ${REEL_BADGE[i.s]}`,text:REEL_STATUS[i.s]});
+const thumb=i=>el("button",{type:"button",class:"vthumb",title:"ดูคลิป",style:`background:${i.bg}`},el("span",{class:"ph",text:i.e}),el("span",{class:"play",text:"▶"}));
+const pick=i=>canSel(i)?el("label",{class:"pick",title:"เลือกคลิปนี้"},el("input",{type:"checkbox",checked:!!i.sel})):null;
+const menu=()=>el("details",{class:"menu"},el("summary",{text:"⋯",title:"เพิ่มเติม"}),el("div",{class:"menu-list"},el("button",{text:"▶ ดูคลิป"}),el("a",{href:"#",text:"ดูสินค้า ↗"}),el("button",{text:"✨ คิดแคปชั่นใหม่"}),el("button",{class:"danger",text:"ลบคลิป"})));
+const capBtn=()=>el("button",{type:"button",class:"btn outlined sm",text:"📝 แคปชั่น"});
+const capPrev=i=>el("button",{type:"button",class:"cap-preview",title:"ดูแคปชั่นเต็ม",text:i.cap||"(ยังไม่มีแคปชั่น)"});
+const primaryNow=i=>canSel(i)?el("button",{class:"btn filled sm",text:i.s==="failed"?"↻ โพสต์ใหม่":"🚀 โพสต์"}):null;
+// tidy: every card has a primary-sized button, so footers line up
+function primaryK(i){
+  if(canSel(i))return el("button",{class:"btn filled sm k-btn",text:i.s==="failed"?"↻ โพสต์ใหม่":"🚀 โพสต์"});
+  if(i.s==="waiting")return el("button",{class:"btn outlined sm k-btn",text:"ยกเลิกคิว"});
+  if(i.s==="scheduled")return el("button",{class:"btn outlined sm k-btn",text:"ยกเลิกเวลา"});
+  return el("button",{class:"btn outlined sm k-btn",disabled:true,text:"กำลังโพสต์…"});
+}
+// tidy: one status line that always exists (error / time / file)
+function lineK(i){
+  if(i.fb)return el("div",{class:"k-line err",title:i.fb},"⚠ "+i.fb+" ",el("button",{class:"link-btn",text:"แก้ไข →"}));
+  if(i.err)return el("div",{class:"k-line err",title:i.err,text:"⚠ "+i.err});
+  if(i.s==="posting")return el("div",{class:"k-line",style:"color:var(--info)",text:"⏳ กำลังอัปโหลดไป Facebook"});
+  if(i.at)return el("div",{class:"k-line",text:"⏰ จะโพสต์ "+i.at});
+  return el("div",{class:"k-line",text:"สร้างเมื่อ "+i.ago+" · "+i.file});
+}
+const card=(i,kids)=>el("article",{class:"reel-card"+(i.sel?" selected":""),role:"listitem",style:`--sc:${SC[i.s]}`},kids);
+
+const R={
+  now:i=>{
+    let line=null;
+    if(i.fb)line=el("div",{class:"err"},"⚠ "+i.fb+" ",el("button",{class:"link-btn",text:"แก้ไข →"}));
+    else if(i.err)line=el("div",{class:"err clamp2",text:"⚠ "+i.err});
+    else if(i.at&&(i.s==="waiting"||i.s==="scheduled"))line=el("div",{class:"meta",text:"จะโพสต์ "+i.at});
+    return card(i,[el("div",{class:"vthumb-wrap"},thumb(i),pick(i)),
+      el("div",{class:"body"},badge(i),el("div",{class:"title clamp2",text:i.t}),line,capPrev(i),
+        el("div",{class:"foot"},capBtn(),el("span",{class:"grow"}),menu(),primaryNow(i)))]);
+  },
+  1:i=>card(i,[el("div",{class:"vthumb-wrap"},thumb(i),pick(i)),
+    el("div",{class:"body"},
+      el("div",{class:"k-title",title:i.t,text:i.t}),
+      el("div",{class:"k-top"},badge(i),lineK(i)),
+      el("div",{class:"k-cap"},capPrev(i)),
+      el("span"),
+      el("div",{class:"foot"},capBtn(),el("span",{class:"grow",style:"flex:1"}),menu(),primaryK(i)))]),
+  2:i=>card(i,[el("div",{class:"vthumb-wrap"},thumb(i),pick(i),badge(i),el("span",{class:"dur",text:"0:20"})),
+    el("div",{class:"body"},
+      el("div",{class:"k-title",title:i.t,text:i.t}),
+      lineK(i),
+      el("div",{class:"k-cap"},capPrev(i)),
+      el("div",{class:"foot"},capBtn(),menu(),primaryK(i)))]),
+  3:i=>card(i,[
+    el("div",{},canSel(i)?el("input",{type:"checkbox",checked:!!i.sel,style:"width:18px;height:18px;accent-color:var(--primary)"}):null),
+    thumb(i),
+    el("div",{style:"min-width:0"},el("div",{class:"k-title",title:i.t,text:i.t}),lineK(i)),
+    el("div",{class:"k-c",style:"min-width:0"},capPrev(i)),
+    el("div",{class:"k-c"},badge(i)),
+    el("div",{class:"foot"},el("button",{type:"button",class:"btn outlined sm",title:"ดู / แก้ไขแคปชั่น",text:"📝"}),menu(),primaryK(i))]),
+  4:i=>card(i,[el("div",{class:"vthumb-wrap"},thumb(i),pick(i)),
+    el("div",{class:"body"},
+      el("div",{class:"k-title",title:i.t,text:i.t}),
+      lineK(i),
+      el("div",{class:"k-cap"},capPrev(i)),
+      el("div",{class:"foot"},capBtn(),el("span",{style:"flex:1"}),menu(),primaryK(i)))]),
+};
+const GROUPS=[
+  ["failed","ไม่สำเร็จ","var(--err)",s=>s==="failed",()=>el("button",{class:"btn text sm",text:"↻ ลองใหม่ทั้งหมด"})],
+  ["ready","พร้อมโพสต์","var(--ok)",s=>s==="ready",()=>el("button",{class:"btn tonal sm",text:"🚀 โพสต์ทั้งหมด"})],
+  ["sched","ตั้งเวลา / กำลังโพสต์","var(--info)",s=>["waiting","scheduled","posting"].includes(s),null],
+];
+
+let v="1";
+function render(){
+  document.body.dataset.v=v;
+  for(const b of document.querySelectorAll(".switcher button"))b.setAttribute("aria-pressed",String(b.dataset.v===v));
+  const list=document.getElementById("list");list.replaceChildren();
+  if(v==="3")list.append(el("div",{class:"k-colhead"},el("input",{type:"checkbox",style:"width:18px;height:18px;accent-color:var(--primary)","aria-label":"เลือกทั้งหมด"}),el("span"),el("span",{text:"สินค้า"}),el("span",{text:"แคปชั่น (กดเพื่อดู/แก้)"}),el("span",{text:"สถานะ"}),el("span",{style:"text-align:right",text:"จัดการ"})));
+  if(v==="4"){
+    for(const[k,label,c,m,act]of GROUPS){
+      const g=items.filter(i=>m(i.s));if(!g.length)continue;
+      list.append(el("div",{class:"k-group"},
+        el("div",{class:"k-ghead"},el("span",{class:"dotc",style:`background:${c}`}),el("h3",{text:label}),el("span",{class:"n",text:String(g.length)}),el("span",{style:"flex:1"}),act?act():null),
+        el("div",{class:"k-gg"},g.map(R[4]))));
+    }
+  } else list.append(...items.map(R[v]));
+}
+document.getElementById("tabs").append(...TABS.map(([k,l,n],ix)=>el("button",{role:"tab","aria-selected":String(ix===0)},l,el("span",{class:"n",text:String(n)}))));
+const DESC={
+  now:"ของเดิม: ป้ายสถานะ/บรรทัดเวลา/ปุ่มหลัก มีบ้างไม่มีบ้าง → ความสูงการ์ดและตำแหน่งปุ่มไม่ตรงกัน",
+  "1":"โครงเดิม แต่ทุกการ์ดมีช่องเท่ากัน: ชื่อ 2 บรรทัด · บรรทัดสถานะ 1 บรรทัด · แคปชั่น 2 บรรทัด · ปุ่มชิดล่างขนาดเดียวกัน · การ์ดในแถวสูงเท่ากัน",
+  "2":"การ์ดแนวตั้ง 3–4 ใบต่อแถว · ป้ายสถานะและช่องติ๊กอยู่บนรูป · เนื้อหาด้านล่างเรียงลำดับเดียวกันทุกใบ",
+  "3":"หนึ่งคลิปหนึ่งแถว มีหัวคอลัมน์ · สถานะและปุ่มอยู่ตำแหน่งเดียวกันทุกแถว เหมาะเมื่อคลิปเยอะ",
+  "4":"แบ่งหัวข้อตามสถานะ (ไม่สำเร็จ → พร้อมโพสต์ → ตั้งเวลา) · ไม่ต้องมีป้ายในการ์ด ใช้แถบสีซ้ายแทน · หัวกลุ่มมีปุ่มทำทั้งกลุ่ม",
+};
+for(const b of document.querySelectorAll(".switcher button"))b.addEventListener("click",()=>{v=b.dataset.v;document.getElementById("desc").textContent=DESC[v];render();});
+document.getElementById("desc").textContent=DESC[v];
+render();
+</script>
+</body>
+</html>

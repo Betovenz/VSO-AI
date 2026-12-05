@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — หน้ารอโพสต์ 4 แบบ</title>
+<style>
+:root{
+  --primary:#ee5a24; --on-primary:#fff; --pc:#ffe6da; --on-pc:#8a2c08;
+  --bg:#fffaf7; --card:#fff; --s2:#fff1ea; --s3:#efe4de; --fg:#2a1a14; --fg2:#6f5a51; --line:#f1ded4; --line2:#e0c3b5;
+  --ok:#14803c; --ok-c:#dcf5e3; --err:#d02b2b; --err-c:#fde2e2; --info:#1f6fd1; --info-c:#e0edff; --warn:#a35b00; --warn-c:#fff0d6;
+  --hero:#fff3ed; --shadow:0 1px 2px rgba(80,30,10,.06),0 4px 14px rgba(80,30,10,.05); --r:18px; --pill:999px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --primary:#ff8150; --on-primary:#2a0d00; --pc:#4a2414; --on-pc:#ffd2bf;
+  --bg:#17110e; --card:#231a16; --s2:#2c211c; --s3:#33271f; --fg:#f6e8e1; --fg2:#c4ada3; --line:#3a2c25; --line2:#57433a;
+  --ok:#6fd896; --ok-c:#123d22; --err:#ff8a80; --err-c:#4b1515; --info:#8ab8ff; --info-c:#152f55; --warn:#ffc266; --warn-c:#45300c; --hero:#2a1d17; --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Sarabun","Noto Sans Thai","Segoe UI",system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.switcher{position:sticky;top:0;z-index:20;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .desc{margin-left:auto;font-size:13px;opacity:.75}
+.appbar{position:sticky;top:44px;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:10px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700}
+.brand h1{font-size:19px;font-weight:600;margin:0;line-height:1.2}.brand small{color:var(--fg2);font-size:12.5px}
+.nav{display:flex;gap:4px}.nav span{padding:7px 16px;border-radius:var(--pill);color:var(--fg2);font-weight:500}
+.nav span.on{background:var(--pc);color:var(--on-pc)}
+.flow{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--pill);padding:4px 12px;font-size:14px;color:var(--fg2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+main{max-width:1240px;margin:0 auto;padding:22px 24px 120px}
+.btn{border:0;border-radius:var(--pill);padding:9px 20px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sm{padding:6px 14px;font-size:14px}
+.filled{background:var(--primary);color:var(--on-primary)}
+.tonal{background:var(--pc);color:var(--on-pc)}
+.outlined{background:transparent;border:1px solid var(--line2);color:var(--fg)}
+.ghost{background:transparent;color:var(--fg2)}
+.ghost:hover{background:var(--s2)}
+.more{border:0;background:transparent;border-radius:var(--pill);width:32px;height:32px;cursor:pointer;color:var(--fg2);font-size:18px}
+.badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:var(--pill);white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ready{background:var(--ok-c);color:var(--ok)} .b-waiting{background:var(--info-c);color:var(--info)} .b-posted{background:var(--s3);color:var(--fg2)} .b-failed{background:var(--err-c);color:var(--err)} .b-posting{background:var(--warn-c);color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--fg2)}
+.err{font-size:13px;color:var(--err)}
+h2{font-size:18px;font-weight:600;margin:0}
+.grow{flex:1}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+input[type=checkbox]{accent-color:var(--primary);width:17px;height:17px;margin:0}
+textarea.cap{width:100%;border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:10px 12px;resize:vertical;font-size:14px;line-height:1.5}
+textarea.cap:focus{outline:2px solid var(--primary);border-color:transparent}
+.capfoot{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--fg2);margin-top:4px}
+.capfoot button{border:0;background:transparent;color:var(--primary);cursor:pointer;font-size:12.5px;font-weight:600;padding:2px 4px}
+.vid{position:relative;border-radius:14px;overflow:hidden;flex:none;display:grid;place-items:center;color:#fff;cursor:pointer}
+.vid .play{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:16px}
+.vid .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);font-size:11px;padding:1px 7px;border-radius:6px}
+.vid .chk{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.9);border-radius:8px;width:28px;height:28px;display:grid;place-items:center}
+.vid .bdg{position:absolute;left:8px;bottom:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;background:transparent;padding:10px 16px;cursor:pointer;color:var(--fg2);font-weight:500;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tabs .n{font-size:12px;background:var(--s3);color:var(--fg2);border-radius:var(--pill);padding:0 7px;margin-left:4px}
+.tabs button.on .n{background:var(--pc);color:var(--on-pc)}
+.topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.folder{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--fg2);border:1px solid var(--line);border-radius:var(--pill);padding:5px 6px 5px 12px;background:var(--card)}
+.folder b{color:var(--fg);font-weight:600}
+.iconbtn{border:0;background:transparent;border-radius:var(--pill);width:30px;height:30px;cursor:pointer;color:var(--fg2)}
+.iconbtn:hover{background:var(--s2)}
+.fbchip{display:inline-flex;gap:8px;align-items:center;font-size:13px;border-radius:var(--pill);padding:5px 12px;background:var(--info-c);color:var(--info);font-weight:600}
+.selectbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:var(--r);padding:10px 10px 10px 20px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:10;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+.selectbar select,.selectbar input{background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:5px 8px;color:inherit;font-size:14px}
+.selectbar select option{color:#111}
+.selectbar .btn{background:transparent;color:inherit}
+.selectbar .btn.go{background:var(--primary);color:var(--on-primary)}
+.livebar{display:flex;gap:12px;align-items:center;padding:10px 16px;border-radius:var(--r);background:var(--hero);border:1px solid color-mix(in srgb,var(--primary) 30%,var(--line));margin-bottom:14px;font-size:14px}
+.livebar .prog{flex:1;height:6px;border-radius:3px;background:var(--s3);overflow:hidden;max-width:260px}
+.livebar .prog i{display:block;height:100%;width:40%;background:var(--primary)}
+
+/* A: two-column cards */
+.a-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:14px}
+.a-card{display:flex;gap:14px;padding:12px}
+.a-card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.a-card.sel{outline:2px solid var(--primary);outline-offset:-1px;background:color-mix(in srgb,var(--pc) 35%,var(--card))}
+
+/* B: master-detail */
+.b-wrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
+.b-list{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.b-item{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.b-item:first-child{border-top:0}
+.b-item:hover{background:var(--s2)}
+.b-item.on{background:color-mix(in srgb,var(--pc) 55%,var(--card));box-shadow:inset 3px 0 0 var(--primary)}
+.b-item .body{flex:1;min-width:0}
+.b-detail{position:sticky;top:120px;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* C: schedule timeline */
+.c-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.c-ready{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:12px}
+.c-card{display:flex;gap:12px;padding:12px}
+.c-card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.c-cap{font-size:13.5px;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+.timeline{padding:16px;position:sticky;top:120px}
+.tl{position:relative;margin-top:10px;padding-left:22px}
+.tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;padding:6px 0 12px}
+.tl-item::before{content:"";position:absolute;left:-21px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2.5px solid var(--info)}
+.tl-item.done::before{background:var(--ok);border-color:var(--ok)}
+.tl-item.now::before{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 4px var(--pc)}
+.tl-item .time{font-weight:700;font-size:14px}
+.tl-day{font-size:12px;font-weight:700;color:var(--fg2);text-transform:uppercase;margin:8px 0 2px -22px}
+
+/* D: reels gallery + drawer */
+.d-wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.d-tile{display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.d-tile .vid{width:100%;aspect-ratio:9/16}
+.d-tile.on .vid{outline:3px solid var(--primary);outline-offset:2px}
+.d-tile .title{font-size:14px}
+.d-drawer{position:sticky;top:120px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.d-drawer .head{display:flex;gap:12px;align-items:flex-start}
+</style>
+</head>
+<body>
+<div class="switcher" role="group" aria-label="เลือกแบบ">
+  <b>หน้ารอโพสต์</b>
+  <button data-v="A">A · การ์ดคลิป + แคปชั่น</button>
+  <button data-v="B">B · รายการ + แผงแก้ไข</button>
+  <button data-v="C">C · คิว + ไทม์ไลน์เวลาโพสต์</button>
+  <button data-v="D">D · แกลเลอรีแนวตั้ง</button>
+  <span class="desc" id="desc"></span>
+</div>
+<header class="appbar">
+  <div class="brand"><div class="logo">S</div><div><h1>ShopFlowV1</h1><small>ลิงก์ Shopee → คลิปรีวิว AI</small></div></div>
+  <nav class="nav"><span>สร้างวิดีโอ</span><span class="on">รอโพสต์</span><span>ประวัติ</span><span>ตั้งค่า</span></nav>
+  <div class="flow"><span class="dot"></span>Flow พร้อมใช้งาน</div>
+</header>
+
+<main>
+  <div class="topbar">
+    <span class="folder">📁 <b>D:\Reels\ShopFlow</b> · 9 คลิป <button class="iconbtn" title="สแกน .mp4 ใหม่">↻</button><button class="iconbtn" title="เปลี่ยนโฟลเดอร์">⋯</button></span>
+    <span class="fbchip">f เพจ: ร้านของใช้น่ารัก</span>
+    <span class="grow"></span>
+    <span class="meta">คลิปที่โพสต์แล้วย้ายไป trash/ และลบเองหลัง 24 ชม.</span>
+  </div>
+  <div class="livebar"><b>กำลังโพสต์ 2/5</b><span class="prog"><i></i></span><span class="meta">คลิปถัดไป 14:30 · ห่างกัน 20 นาที</span><span class="grow"></span><button class="btn outlined sm">หยุดชุดนี้</button></div>
+  <div class="tabs" id="tabs"></div>
+
+  <section id="v-A"><div class="a-grid" id="a-grid"></div></section>
+  <section id="v-B" hidden><div class="b-wrap"><div class="card b-list" id="b-list"></div><aside class="card b-detail" id="b-detail"></aside></div></section>
+  <section id="v-C" hidden>
+    <div class="c-wrap">
+      <div>
+        <div class="row" style="margin-bottom:10px"><h2>พร้อมโพสต์</h2><span class="meta">ติ๊กเลือกแล้วตั้งเวลาเป็นชุดได้จากแถบล่าง</span></div>
+        <div class="c-ready" id="c-ready"></div>
+      </div>
+      <aside class="card timeline">
+        <div class="row"><h2>ตารางโพสต์</h2><span class="grow"></span><span class="meta">5 คลิป</span></div>
+        <div class="tl" id="c-tl"></div>
+      </aside>
+    </div>
+  </section>
+  <section id="v-D" hidden><div class="d-wrap"><div class="d-grid" id="d-grid"></div><aside class="card d-drawer" id="d-drawer"></aside></div></section>
+</main>
+
+<div class="selectbar" id="selectbar">
+  <b>เลือก 2 คลิป</b>
+  <select aria-label="รูปแบบการโพสต์"><option>โพสต์เลย ทยอยลง</option><option>ตั้งเวลาเริ่ม</option></select>
+  <input type="datetime-local" aria-label="เวลาเริ่ม" value="2026-12-02T14:30">
+  <span style="font-size:14px">ห่าง</span><input type="number" value="20" style="width:60px" aria-label="ห่างกัน (นาที)"><span style="font-size:14px">นาที</span>
+  <button class="btn sm">ลบ</button>
+  <button class="btn sm go">🚀 โพสต์ 2 คลิป</button>
+</div>
+
+<script>
+const COLORS=["#ee5a24","#d97706","#be123c","#c2410c","#e11d48","#b45309","#ea580c","#9f1239","#f59e0b"];
+const ST={ready:"พร้อมโพสต์",waiting:"ตั้งเวลาแล้ว",posting:"กำลังโพสต์",posted:"โพสต์แล้ว",failed:"ไม่สำเร็จ"};
+const items=[
+  {id:1,s:"ready",t:"ที่ชาร์จไร้สาย 15W พับได้ ชาร์จเร็ว",cap:"ชาร์จไวไม่ต้องเสียบสาย 🔌 พับเก็บได้ พกใส่กระเป๋าสบาย รองรับทุกรุ่นที่ชาร์จไร้สายได้\n\n👉 พิกัดในคอมเมนต์\n#ที่ชาร์จไร้สาย #ของมันต้องมี #รีวิว",file:"ที่ชาร์จไร้สาย.mp4",sel:true},
+  {id:2,s:"ready",t:"กระบอกน้ำเก็บความเย็น 900ml",cap:"เย็นนาน 24 ชม. จริงไหม? ลองให้ดูเลย 🧊 สแตนเลส 2 ชั้น ไม่มีเหงื่อเกาะ\n#กระบอกน้ำ #เก็บความเย็น",file:"กระบอกน้ำ 900ml.mp4",sel:true},
+  {id:3,s:"ready",t:"พัดลมพกพา USB ปรับได้ 3 ระดับ",cap:"ร้อนแค่ไหนก็เอาอยู่ 🌬️ เล็กแต่แรง ชาร์จ USB ได้\n#พัดลมพกพา",file:"พัดลมพกพา.mp4"},
+  {id:4,s:"waiting",t:"เคสโทรศัพท์กันกระแทก ใส",cap:"ตกจากโต๊ะก็ไม่หวั่น 📱 ใสไม่เหลือง\n#เคสมือถือ",file:"เคส iPhone 15.mp4",at:"วันนี้ 14:30"},
+  {id:5,s:"waiting",t:"ไฟ LED เส้น 5 เมตร รีโมท",cap:"เปลี่ยนห้องธรรมดาให้ปังใน 5 นาที ✨\n#ไฟLED #แต่งห้อง",file:"ไฟ LED.mp4",at:"วันนี้ 14:50"},
+  {id:6,s:"posting",t:"แก้วกาแฟเซรามิก ฝาไม้",cap:"มินิมอลสายคาเฟ่ต้องมี ☕\n#แก้วกาแฟ",file:"แก้วกาแฟ.mp4",at:"กำลังอัปโหลด 60%"},
+  {id:7,s:"failed",t:"หมอนรองคอเมมโมรี่โฟม",cap:"นั่งรถนานก็ไม่เมื่อย 😴\n#หมอนรองคอ",file:"หมอนรองคอ.mp4",err:"Token หมดอายุ — ไปตั้งค่าเพจใหม่"},
+  {id:8,s:"posted",t:"ร่มพับ 3 ตอน กัน UV",cap:"แดดแรงฝนตกก็ไม่กลัว ☂️",file:"ร่มพับ.mp4",at:"เมื่อวาน 19:00"},
+  {id:9,s:"posted",t:"กระเป๋าผ้าแคนวาส มินิมอล",cap:"ใส่โน้ตบุ๊กได้ 👜",file:"กระเป๋าผ้า.mp4",at:"เมื่อวาน 19:20"},
+];
+const h=(tag,a={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(k==="class")n.className=v;else if(k==="style")n.style.cssText=v;else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v);}for(const k of kids.flat())if(k!=null&&k!==false)n.append(k);return n;};
+const badge=i=>h("span",{class:`badge b-${i.s}`},ST[i.s]);
+function vid(i,w,opts={}){
+  const v=h("div",{class:"vid",style:`background:${COLORS[i.id%9]};${w?`width:${w}px;height:${Math.round(w*16/9)}px`:""}`},h("div",{class:"play"},"▶"),h("span",{class:"dur"},"0:20"));
+  if(opts.check&&(i.s==="ready"||i.s==="failed"))v.append(h("label",{class:"chk"},h("input",Object.assign({type:"checkbox","aria-label":"เลือก"},i.sel?{checked:""}:{}))));
+  if(opts.badge)v.append(h("span",{class:"bdg"},badge(i)));
+  return v;
+}
+function info(i){
+  if(i.err)return h("div",{class:"err"},"⚠ "+i.err);
+  if(i.at)return h("div",{class:"meta"},(i.s==="posted"?"โพสต์เมื่อ ":i.s==="posting"?"":"จะโพสต์ ")+i.at);
+  return h("div",{class:"meta"},"📄 "+i.file);
+}
+function primary(i){
+  if(i.s==="ready")return h("button",{class:"btn filled sm"},"🚀 โพสต์");
+  if(i.s==="failed")return h("button",{class:"btn filled sm"},"↻ โพสต์ใหม่");
+  if(i.s==="waiting")return h("button",{class:"btn outlined sm"},"ยกเลิกเวลา");
+  if(i.s==="posted")return h("button",{class:"btn tonal sm"},"ดูบนเพจ ↗");
+  return h("button",{class:"btn outlined sm",disabled:""},"กำลังโพสต์…");
+}
+const more=()=>h("button",{class:"more",title:"ดูสินค้า · คิดแคปชั่นใหม่ · ลบ"},"⋯");
+function capEditor(i,rows=5){
+  return h("div",{},h("textarea",{class:"cap",rows:String(rows)},i.cap),
+    h("div",{class:"capfoot"},h("span",{},`✓ บันทึกแล้ว · ${i.cap.length} ตัวอักษร`),h("span",{class:"grow"}),h("button",{},"✨ คิดใหม่ด้วย AI"),h("button",{},"คัดลอก")));
+}
+
+/* tabs */
+const TABS=[["all","ทั้งหมด",9],["ready","พร้อมโพสต์",3],["waiting","ตั้งเวลาแล้ว",3],["failed","ไม่สำเร็จ",1],["posted","โพสต์แล้ว",2]];
+document.getElementById("tabs").append(...TABS.map(([k,l,n],ix)=>h("button",{class:ix===1?"on":""},l,h("span",{class:"n"},String(n)))));
+
+/* A */
+document.getElementById("a-grid").append(...items.filter(i=>i.s!=="posted").map(i=>h("article",{class:"card a-card"+(i.sel?" sel":"")},
+  vid(i,124,{check:true}),
+  h("div",{class:"body"},
+    h("div",{class:"row"},h("div",{class:"title grow"},i.t),badge(i)),
+    info(i),
+    capEditor(i,4),
+    h("div",{class:"row"},h("a",{class:"meta",href:"#"},"ดูสินค้า ↗"),h("span",{class:"grow"}),more(),primary(i))))));
+
+/* B */
+let bSel=1;
+function renderB(){
+  document.getElementById("b-list").replaceChildren(
+    h("div",{class:"row",style:"padding:10px 14px;background:var(--s2)"},h("input",{type:"checkbox","aria-label":"เลือกทั้งหมด"}),h("span",{class:"meta grow"},"คลิป"),h("span",{class:"meta"},"สถานะ")),
+    ...items.map(i=>h("div",{class:"b-item"+(i.id===bSel?" on":""),onclick:()=>{bSel=i.id;renderB();}},
+      (i.s==="ready"||i.s==="failed")?h("input",Object.assign({type:"checkbox","aria-label":"เลือก",onclick:e=>e.stopPropagation()},i.sel?{checked:""}:{})):h("span",{style:"width:17px"}),
+      vid(i,40),
+      h("div",{class:"body"},h("div",{class:"title"},i.t),h("div",{class:"meta",style:"white-space:nowrap;overflow:hidden;text-overflow:ellipsis"},i.cap.split("\n")[0])),
+      h("div",{style:"text-align:right"},badge(i),h("div",{class:"meta",style:"font-size:12px;margin-top:2px"},i.at||"")))));
+  const i=items.find(x=>x.id===bSel);
+  document.getElementById("b-detail").replaceChildren(
+    h("div",{class:"row"},h("div",{class:"title grow",style:"white-space:normal"},i.t),badge(i)),
+    h("div",{style:"display:flex;gap:14px"},vid(i,150),h("div",{style:"display:flex;flex-direction:column;gap:8px;min-width:0"},info(i),h("a",{class:"meta",href:"#"},"ดูสินค้าใน Shopee ↗"),h("span",{class:"meta"},"20 วินาที · 9:16"),h("span",{class:"meta"},"สร้างเมื่อ 20 นาทีที่แล้ว"))),
+    h("div",{},h("div",{class:"meta",style:"font-weight:600;margin-bottom:4px"},"แคปชั่น"),capEditor(i,7)),
+    h("div",{class:"row wrap"},h("button",{class:"btn ghost sm"},"ลบคลิป"),h("span",{class:"grow"}),h("button",{class:"btn outlined sm"},"⏰ ตั้งเวลา"),primary(i)));
+}
+renderB();
+
+/* C */
+document.getElementById("c-ready").append(...items.filter(i=>i.s==="ready"||i.s==="failed").map(i=>h("article",{class:"card c-card"},
+  vid(i,96,{check:true}),
+  h("div",{class:"body"},h("div",{class:"row"},h("div",{class:"title grow"},i.t),badge(i)),
+    i.err?h("div",{class:"err"},"⚠ "+i.err):null,
+    h("div",{class:"c-cap"},i.cap),
+    h("div",{class:"row",style:"margin-top:auto"},h("button",{class:"btn ghost sm"},"✏️ แก้แคปชั่น"),h("span",{class:"grow"}),more(),primary(i))))));
+const tl=document.getElementById("c-tl");
+tl.append(h("div",{class:"tl-day"},"เมื่อวาน"));
+for(const i of items.filter(x=>x.s==="posted"))tl.append(h("div",{class:"tl-item done"},h("div",{class:"time"},i.at.replace("เมื่อวาน ","")),h("div",{class:"title",style:"font-size:14px;font-weight:500"},i.t),h("div",{class:"meta"},"โพสต์แล้ว · ดูบนเพจ ↗")));
+tl.append(h("div",{class:"tl-day"},"วันนี้"));
+tl.append(h("div",{class:"tl-item now"},h("div",{class:"time"},"ตอนนี้"),h("div",{class:"title",style:"font-size:14px;font-weight:500"},"แก้วกาแฟเซรามิก ฝาไม้"),h("div",{class:"meta"},"กำลังอัปโหลด 60%")));
+for(const i of items.filter(x=>x.s==="waiting"))tl.append(h("div",{class:"tl-item"},h("div",{class:"row"},h("div",{class:"time grow"},i.at.replace("วันนี้ ","")),h("button",{class:"iconbtn",title:"ยกเลิกเวลา"},"✕")),h("div",{class:"title",style:"font-size:14px;font-weight:500"},i.t),h("div",{class:"meta"},"ลากเพื่อสลับลำดับได้")));
+tl.append(h("div",{class:"tl-item",style:"opacity:.6"},h("div",{class:"time"},"15:10"),h("div",{class:"meta"},"ช่องว่างถัดไป (ห่าง 20 นาที)")));
+
+/* D */
+let dSel=2;
+function renderD(){
+  document.getElementById("d-grid").replaceChildren(...items.map(i=>h("div",{class:"d-tile"+(i.id===dSel?" on":""),onclick:()=>{dSel=i.id;renderD();}},
+    vid(i,0,{check:true,badge:true}),h("div",{class:"title"},i.t),info(i))));
+  const i=items.find(x=>x.id===dSel);
+  document.getElementById("d-drawer").replaceChildren(
+    h("div",{class:"head"},h("div",{class:"grow",style:"min-width:0"},h("div",{class:"title",style:"white-space:normal"},i.t),h("div",{style:"margin-top:4px"},badge(i))),h("button",{class:"iconbtn",title:"ปิด"},"✕")),
+    h("div",{class:"vid",style:`background:${COLORS[i.id%9]};width:100%;aspect-ratio:16/10`},h("div",{class:"play"},"▶"),h("span",{class:"dur"},"0:20")),
+    info(i),
+    h("div",{},h("div",{class:"meta",style:"font-weight:600;margin-bottom:4px"},"แคปชั่น"),capEditor(i,6)),
+    h("div",{class:"row wrap"},h("a",{class:"meta",href:"#"},"ดูสินค้า ↗"),h("span",{class:"grow"}),h("button",{class:"btn outlined sm"},"⏰ ตั้งเวลา"),primary(i)));
+}
+renderD();
+
+const DESC={
+  A:"ใกล้ของเดิม · ทุกการ์ดแก้แคปชั่นได้ทันที · ปุ่มหลักใบละปุ่ม",
+  B:"รายการสั้นทางซ้าย กดแล้วแก้ทางขวา · ดูคลิปใหญ่ แก้แคปชั่นยาวสะดวก",
+  C:"เน้นการตั้งเวลา · ไทม์ไลน์ขวาบอกว่าอะไรโพสต์เมื่อไร",
+  D:"เห็นคลิปเป็นภาพแนวตั้งแบบ Reels · กดแล้วแก้ในแผงขวา",
+};
+function show(v){
+  for(const b of document.querySelectorAll(".switcher button"))b.setAttribute("aria-pressed",String(b.dataset.v===v));
+  for(const s of "ABCD")document.getElementById("v-"+s).hidden=s!==v;
+  document.getElementById("desc").textContent=DESC[v];
+}
+for(const b of document.querySelectorAll(".switcher button"))b.addEventListener("click",()=>show(b.dataset.v));
+show("A");
+</script>
+</body>
+</html>

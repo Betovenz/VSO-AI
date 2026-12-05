@@ -1,0 +1,14 @@
+{
+  "name": "shopflow-v1",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ShopFlowV1 — Shopee link -> product details & images -> Google Flow 10+10s review clip. Runs entirely as a Chrome extension (extension/).",
+  "type": "module",
+  "scripts": {
+    "test": "node test/shopee.test.mjs && node test/flow-rpc.test.mjs && node test/models.test.mjs && node test/prompt.test.mjs && node test/store.test.mjs && node test/caption.test.mjs && node test/page-assign.test.mjs && node test/license.test.mjs && node test/page-sync.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {}
+}

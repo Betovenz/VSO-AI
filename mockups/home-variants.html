@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — หน้าแรก 4 แบบ</title>
+<style>
+:root {
+  --primary:#a33f1e; --on-primary:#fff; --primary-container:#ffdbcf; --on-primary-container:#3a0b00;
+  --secondary-container:#f7ddd4; --on-secondary-container:#2c1610;
+  --surface:#fff8f6; --surface-1:#fbefeb; --surface-2:#f6e6e1; --surface-3:#f0ddd7; --card:#fff;
+  --on-surface:#231917; --on-surface-variant:#53433f; --outline:#85736e; --outline-variant:#d8c2bc;
+  --ok:#146c2e; --ok-c:#b7f1bf; --err:#ba1a1a; --err-c:#ffdad6; --info:#1b5e9a; --info-c:#d3e4ff; --warn:#8a5100; --warn-c:#ffddb5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary:#ffb59c; --on-primary:#5d1900; --primary-container:#7f2a0a; --on-primary-container:#ffdbcf;
+    --secondary-container:#5d3f36; --on-secondary-container:#ffdbcf;
+    --surface:#1a110f; --surface-1:#231917; --surface-2:#2d211e; --surface-3:#372b28; --card:#2a1e1b;
+    --on-surface:#f1dfda; --on-surface-variant:#d8c2bc; --outline:#a08c87; --outline-variant:#53433f;
+    --ok:#9cd5a4; --ok-c:#0c4b1f; --err:#ffb4ab; --err-c:#93000a; --info:#a3c9ff; --info-c:#00447a; --warn:#ffb95c; --warn-c:#663c00;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--on-surface);font:15px/1.55 "Sarabun","Noto Sans Thai",Roboto,"Segoe UI",system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* variant switcher (not part of the app) */
+.switcher{position:sticky;top:0;z-index:20;background:var(--on-surface);color:var(--surface);display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+.switcher b{margin-right:8px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 14px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.75}
+.switcher button[aria-pressed=true]{background:var(--surface);color:var(--on-surface);opacity:1}
+.switcher .desc{margin-left:auto;font-size:13px;opacity:.8}
+
+/* app bar */
+.appbar{position:sticky;top:44px;z-index:5;background:var(--surface-1);display:flex;align-items:center;gap:20px;padding:10px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700}
+.brand h1{font-size:20px;font-weight:500;margin:0;line-height:1.2}
+.brand small{color:var(--on-surface-variant);font-size:12.5px}
+.nav{display:flex;gap:4px}
+.nav span{padding:8px 18px;border-radius:20px;color:var(--on-surface-variant);font-weight:500}
+.nav span.on{background:var(--secondary-container);color:var(--on-secondary-container)}
+.flow{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--outline-variant);border-radius:8px;padding:4px 12px;font-size:14px;min-height:36px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.iconbtn{border:0;background:transparent;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--on-surface-variant);font-size:18px}
+.iconbtn:hover{background:var(--surface-2)}
+
+main{max-width:1240px;margin:0 auto;padding:24px 24px 120px}
+
+/* shared atoms */
+.btn{border:0;border-radius:20px;padding:9px 20px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sm{padding:6px 14px;font-size:14px}
+.filled{background:var(--primary);color:var(--on-primary)}
+.tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
+.outlined{background:transparent;border:1px solid var(--outline);color:var(--primary)}
+.text{background:transparent;color:var(--primary)}
+.more{border:0;background:transparent;border-radius:50%;width:32px;height:32px;cursor:pointer;color:var(--on-surface-variant);font-size:18px;line-height:1}
+.more:hover{background:var(--surface-2)}
+.badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.b-pending{background:var(--surface-3);color:var(--on-surface-variant)}
+.b-queued{background:var(--warn-c);color:var(--warn)}
+.b-running{background:var(--info-c);color:var(--info)}
+.b-done{background:var(--ok-c);color:var(--ok)}
+.b-failed{background:var(--err-c);color:var(--err)}
+.thumb{border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;position:relative;overflow:hidden}
+.title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--on-surface-variant)}
+.err{font-size:13px;color:var(--err)}
+.steps{display:flex;gap:3px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--surface-3)}
+.steps i.ok{background:var(--ok)} .steps i.now{background:var(--info);animation:p 1.2s infinite} .steps i.bad{background:var(--err)}
+@keyframes p{50%{opacity:.4}}
+.steplabels{display:flex;gap:3px;font-size:11px;color:var(--on-surface-variant)}
+.steplabels span{flex:1;text-align:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--outline-variant);background:var(--card);border-radius:10px;padding:6px 14px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.chip b{font-size:18px;font-weight:600}
+.chip.on{border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container)}
+.paste{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--outline-variant);border-radius:28px;padding:6px 6px 6px 20px}
+.paste input{flex:1;border:0;background:transparent;outline:0;min-width:0;padding:6px 0}
+.card{background:var(--card);border:1px solid var(--outline-variant);border-radius:16px}
+.selectbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--on-surface);color:var(--surface);border-radius:16px;padding:10px 12px 10px 20px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:10}
+.selectbar .btn.text{color:var(--primary-container)}
+h2{font-size:18px;font-weight:600;margin:0}
+.sectionhead{display:flex;align-items:center;gap:10px;margin:22px 0 10px}
+.sectionhead .n{color:var(--on-surface-variant);font-size:14px}
+
+/* ---------- A: list ---------- */
+.a-list{display:flex;flex-direction:column;gap:10px}
+.a-card{display:flex;gap:16px;padding:12px;align-items:center}
+.a-card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.a-card .top{display:flex;gap:10px;align-items:center}
+.a-card .top .title{flex:1}
+.a-card .bottom{display:flex;gap:10px;align-items:center}
+.a-card .bottom .meta{flex:1}
+.a-card.running{border-color:var(--info);border-width:1.5px}
+
+/* ---------- B: kanban ---------- */
+.b-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.b-col{background:var(--surface-1);border-radius:16px;padding:10px;min-height:400px}
+.b-col h3{font-size:14px;font-weight:600;margin:4px 6px 10px;display:flex;gap:8px;align-items:center}
+.b-col h3 .n{margin-left:auto;color:var(--on-surface-variant);font-weight:500}
+.b-card{padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px}
+.b-card .row{display:flex;gap:10px;align-items:center}
+.b-card .title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.35}
+
+/* ---------- C: side panel + grid ---------- */
+.c-wrap{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
+.c-side{position:sticky;top:130px;display:flex;flex-direction:column;gap:14px}
+.c-side .card{padding:16px}
+.c-side textarea{width:100%;border:1px solid var(--outline-variant);border-radius:12px;background:var(--surface);padding:10px;resize:vertical;min-height:120px}
+.c-statlist{display:flex;flex-direction:column;gap:4px}
+.c-stat{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;cursor:pointer}
+.c-stat.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600}
+.c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.c-card{overflow:hidden;display:flex;flex-direction:column}
+.c-card .thumb{border-radius:0;width:100%;aspect-ratio:1/1;font-size:40px}
+.c-card .thumb .badge{position:absolute;top:10px;left:10px}
+.c-card .thumb .pick{position:absolute;top:8px;right:8px;width:22px;height:22px}
+.c-card .thumb .over{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:500;padding:6px 10px}
+.c-card .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.c-card .title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.35;min-height:38px}
+.c-card .act{display:flex;align-items:center;gap:6px}
+.c-card .act .meta{flex:1}
+
+/* ---------- D: now-running hero + dense table ---------- */
+.d-hero{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.d-run{padding:14px;display:flex;gap:14px;align-items:center;border-color:var(--info);background:color-mix(in srgb,var(--info-c) 35%,var(--card))}
+.d-run .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.d-big{font-size:28px;font-weight:600;line-height:1}
+.d-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0 10px}
+.d-toolbar input[type=search]{border:1px solid var(--outline-variant);border-radius:20px;padding:7px 14px;background:var(--card);width:240px}
+.seg{display:inline-flex;border:1px solid var(--outline);border-radius:20px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--outline);background:transparent;padding:6px 14px;cursor:pointer;font-size:14px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600}
+table.d{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--outline-variant);border-radius:16px;overflow:hidden}
+table.d th{text-align:left;font-size:13px;font-weight:600;color:var(--on-surface-variant);padding:10px 12px;background:var(--surface-1)}
+table.d td{padding:8px 12px;border-top:1px solid var(--outline-variant);vertical-align:middle;font-size:14px}
+table.d tr:hover td{background:var(--surface-1)}
+table.d .prod{display:flex;gap:10px;align-items:center;min-width:0}
+table.d .prod .title{max-width:320px}
+table.d .stepcell{width:200px}
+</style>
+</head>
+<body>
+
+<div class="switcher" role="group" aria-label="เลือกแบบ">
+  <b>หน้าแรก</b>
+  <button data-v="A" aria-pressed="true">A · รายการแนวนอน</button>
+  <button data-v="B" aria-pressed="false">B · บอร์ดตามสถานะ</button>
+  <button data-v="C" aria-pressed="false">C · แผงซ้าย + กริดรูป</button>
+  <button data-v="D" aria-pressed="false">D · กำลังทำ + ตาราง</button>
+  <span class="desc" id="desc"></span>
+</div>
+
+<header class="appbar">
+  <div class="brand"><div class="logo">S</div><div><h1>ShopFlowV1</h1><small>ลิงก์ Shopee → คลิปรีวิว AI</small></div></div>
+  <nav class="nav"><span class="on">สร้างวิดีโอ</span><span>รอโพสต์</span><span>ประวัติ</span><span>ตั้งค่า</span></nav>
+  <div class="flow"><span class="dot"></span>Flow พร้อมใช้งาน</div>
+  <button class="iconbtn" title="Log" aria-label="Log">≡</button>
+</header>
+
+<main>
+  <!-- A -->
+  <section id="v-A">
+    <form class="paste" onsubmit="return false">
+      <span aria-hidden="true">🔗</span>
+      <input placeholder="วางลิงก์ Shopee (วางหลายลิงก์ได้ ระบบแยกให้เอง)">
+      <label class="meta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" checked> เริ่มทันที</label>
+      <button class="btn filled">＋ เพิ่มเข้าคิว</button>
+    </form>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap">
+      <div class="chips" id="a-chips"></div>
+      <span style="flex:1"></span>
+      <button class="btn outlined sm">หยุดคิว</button>
+      <button class="btn filled sm">▶ เริ่มทั้งหมด (3)</button>
+    </div>
+    <div class="sectionhead"><h2>กำลังทำ</h2><span class="n">2 งาน · พร้อมกันสูงสุด 3</span></div>
+    <div class="a-list" id="a-running"></div>
+    <div class="sectionhead"><h2>คิว</h2><span class="n">รอเริ่ม / ไม่สำเร็จ / เสร็จ</span></div>
+    <div class="a-list" id="a-rest"></div>
+  </section>
+
+  <!-- B -->
+  <section id="v-B" hidden>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+      <form class="paste" style="flex:1;min-width:320px" onsubmit="return false">
+        <span aria-hidden="true">🔗</span><input placeholder="วางลิงก์ Shopee แล้วกด Enter"><button class="btn filled">＋ เพิ่ม</button>
+      </form>
+      <button class="btn outlined">หยุดคิว</button>
+    </div>
+    <div class="b-board" id="b-board"></div>
+  </section>
+
+  <!-- C -->
+  <section id="v-C" hidden>
+    <div class="c-wrap">
+      <aside class="c-side">
+        <div class="card">
+          <h2 style="margin-bottom:8px">เพิ่มสินค้า</h2>
+          <textarea placeholder="วางลิงก์ Shopee บรรทัดละลิงก์">https://s.shopee.co.th/8AbcXyz
+https://shopee.co.th/product/1234/5678</textarea>
+          <div class="meta" style="margin:6px 0 10px">พบ 2 ลิงก์</div>
+          <button class="btn filled" style="width:100%;justify-content:center">＋ เพิ่ม 2 ลิงก์เข้าคิว</button>
+        </div>
+        <div class="card">
+          <h2 style="margin-bottom:8px">คิวงาน</h2>
+          <div class="c-statlist" id="c-stats"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn filled sm" style="flex:1;justify-content:center">▶ เริ่มทั้งหมด</button>
+            <button class="btn outlined sm">หยุด</button>
+          </div>
+          <button class="btn text sm" style="margin-top:6px">↻ ลองใหม่ที่ไม่สำเร็จ (1)</button>
+        </div>
+      </aside>
+      <div>
+        <div class="c-grid" id="c-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section id="v-D" hidden>
+    <div style="display:flex;gap:16px;align-items:stretch;flex-wrap:wrap;margin-bottom:6px">
+      <form class="paste" style="flex:1;min-width:320px" onsubmit="return false">
+        <span aria-hidden="true">🔗</span><input placeholder="วางลิงก์ Shopee (หลายลิงก์ได้)"><button class="btn filled">＋ เพิ่มเข้าคิว</button>
+      </form>
+    </div>
+    <div class="sectionhead"><h2>กำลังทำตอนนี้</h2><span class="n">2 / 3 ช่อง</span><span style="flex:1"></span><button class="btn outlined sm">หยุดคิว</button></div>
+    <div class="d-hero" id="d-hero"></div>
+    <div class="d-toolbar">
+      <div class="seg" id="d-seg"></div>
+      <input type="search" placeholder="ค้นหาชื่อสินค้า / เลขออเดอร์">
+      <span style="flex:1"></span>
+      <button class="btn tonal sm">↻ ลองใหม่ที่ไม่สำเร็จ (1)</button>
+      <button class="btn filled sm">▶ เริ่มทั้งหมด (3)</button>
+    </div>
+    <table class="d">
+      <thead><tr><th style="width:36px"><input type="checkbox" aria-label="เลือกทั้งหมด"></th><th>สินค้า</th><th>สถานะ</th><th>ความคืบหน้า</th><th>อัปเดต</th><th style="text-align:right">จัดการ</th></tr></thead>
+      <tbody id="d-rows"></tbody>
+    </table>
+  </section>
+</main>
+
+<div class="selectbar" id="selectbar" hidden>
+  <b style="font-weight:600">เลือก 2 งาน</b>
+  <button class="btn text sm">▶ เริ่ม</button>
+  <button class="btn text sm">ลบ</button>
+  <button class="btn text sm">ยกเลิกเลือก</button>
+</div>
+
+<script>
+const STEPS = ["ข้อมูล","โปรเจกต์","รูป","คลิป 1","คลิป 2","รวม"];
+const LABEL = {pending:"รอกดเริ่ม",queued:"รอคิว",running:"กำลังทำ",done:"เสร็จแล้ว",failed:"ไม่สำเร็จ"};
+const COLORS = ["#c2410c","#0f766e","#7c3aed","#be185d","#1d4ed8","#a16207","#15803d","#9f1239"];
+const jobs = [
+  {id:1,s:"running",t:"ที่ชาร์จไร้สาย 15W พับได้ ชาร์จเร็ว รองรับทุกรุ่น",o:"A1023",d:3,step:"กำลังสร้างคลิป 1 (Omni Flash) · ~1:40 นาที",ago:"เมื่อครู่",img:6},
+  {id:2,s:"running",t:"กระบอกน้ำเก็บความเย็น 900ml สแตนเลส 2 ชั้น",o:"A1024",d:4,step:"กำลังสร้างคลิป 2 ต่อจากคลิป 1",ago:"1 นาทีที่แล้ว",img:8},
+  {id:3,s:"queued",t:"พัดลมพกพา USB ปรับได้ 3 ระดับ",o:"A1025",d:1,ago:"2 นาทีที่แล้ว",img:5},
+  {id:4,s:"pending",t:"เคสโทรศัพท์กันกระแทก ใส iPhone 15",o:"A1026",d:1,ago:"5 นาทีที่แล้ว",img:7},
+  {id:5,s:"pending",t:"ไฟ LED เส้น 5 เมตร เปลี่ยนสีได้ รีโมท",o:"A1027",d:1,ago:"5 นาทีที่แล้ว",img:9},
+  {id:6,s:"pending",t:"กระเป๋าผ้าแคนวาส มินิมอล ใส่โน้ตบุ๊ก",o:"A1028",d:0,ago:"กำลังดึงข้อมูล…",img:0,loading:true},
+  {id:7,s:"failed",t:"หมอนรองคอเมมโมรี่โฟม เดินทาง",o:"A1019",d:4,err:"ล้มที่คลิป 2 · Flow แจ้งว่าคิวเต็ม ลองใหม่ได้",ago:"12 นาทีที่แล้ว",img:6},
+  {id:8,s:"done",t:"แก้วกาแฟเซรามิก พร้อมฝาไม้",o:"A1015",d:6,ago:"20 นาทีที่แล้ว",img:4,file:"แก้วกาแฟเซรามิก.mp4"},
+  {id:9,s:"done",t:"ร่มพับ 3 ตอน กัน UV อัตโนมัติ",o:"A1012",d:6,ago:"35 นาทีที่แล้ว",img:6,file:"ร่มพับ 3 ตอน.mp4"},
+];
+const h = (tag, attrs={}, ...kids) => { const n=document.createElement(tag); for (const [k,v] of Object.entries(attrs)) { if (k==="class") n.className=v; else if (k==="style") n.style.cssText=v; else if (k.startsWith("on")) n.addEventListener(k.slice(2),v); else n.setAttribute(k,v);} for (const k of kids.flat()) if (k!=null&&k!==false) n.append(k); return n; };
+const thumb = (j, size, font=20) => h("div",{class:"thumb",style:`width:${size}px;height:${size}px;font-size:${font}px;background:${COLORS[j.id%COLORS.length]}`}, j.loading?"…":j.t.slice(0,1));
+const badge = (j) => h("span",{class:`badge b-${j.s}`}, LABEL[j.s]);
+function steps(j, labels=false){
+  const bars = STEPS.map((n,i)=>h("i",{title:n,class: i<j.d?"ok": i===j.d&&j.s==="running"?"now": i===j.d&&j.s==="failed"?"bad":""}));
+  const w = h("div",{class:"steps"},bars);
+  return labels ? h("div",{}, w, h("div",{class:"steplabels",style:"margin-top:3px"}, STEPS.map(n=>h("span",{},n)))) : w;
+}
+function primary(j, sm=true){
+  const c = sm?" sm":"";
+  if (j.s==="pending") return h("button",{class:"btn filled"+c},"▶ เริ่ม");
+  if (j.s==="failed") return h("button",{class:"btn filled"+c},"↻ ลองใหม่");
+  if (j.s==="done") return h("button",{class:"btn tonal"+c},"▶ ดูคลิป");
+  return h("button",{class:"btn outlined"+c},"ยกเลิก");
+}
+const more = () => h("button",{class:"more",title:"ดูสินค้า · เปิดโฟลเดอร์ · ลบ","aria-label":"เมนูเพิ่มเติม"},"⋯");
+const line = (j) => j.err ? h("div",{class:"err"}, j.err) : h("div",{class:"meta"}, j.s==="running"? j.step : j.s==="queued" ? "รอช่องว่าง · ลำดับที่ 1" : j.s==="done" ? `📁 ${j.file}` : `#${j.o} · ${j.ago}${j.img?` · ${j.img} รูป`:""}`);
+const pick = (cls="") => h("input",{type:"checkbox",class:cls,"aria-label":"เลือก",onchange:updSel});
+function updSel(){ const n=document.querySelectorAll('section:not([hidden]) input[aria-label="เลือก"]:checked').length; document.getElementById("selectbar").hidden=!n; document.querySelector("#selectbar b").textContent=`เลือก ${n} งาน`; }
+const counts = {pending:3,running:3,failed:1,done:2};
+
+/* A */
+function aCard(j){
+  return h("article",{class:`card a-card ${j.s}`},
+    j.s!=="running"?pick():h("span",{style:"width:13px"}),
+    thumb(j,64),
+    h("div",{class:"body"},
+      h("div",{class:"top"},h("div",{class:"title"},j.t),badge(j)),
+      j.s==="running"||j.s==="failed"?steps(j,j.s==="running"):null,
+      h("div",{class:"bottom"},line(j), more(), primary(j))));
+}
+document.getElementById("a-chips").append(...[["ทั้งหมด",9,true],["รอเริ่ม",3],["กำลังทำ",3],["ไม่สำเร็จ",1],["เสร็จ",2]].map(([l,n,on])=>h("button",{class:"chip"+(on?" on":"")},h("b",{},String(n)),l)));
+document.getElementById("a-running").append(...jobs.filter(j=>j.s==="running").map(aCard));
+document.getElementById("a-rest").append(...jobs.filter(j=>j.s!=="running").sort((a,b)=>({failed:0,queued:1,pending:2,done:3}[a.s]-{failed:0,queued:1,pending:2,done:3}[b.s])).map(aCard));
+
+/* B */
+const cols = [
+  {k:["pending"],t:"รอกดเริ่ม",act:h("button",{class:"btn filled sm",style:"margin-left:auto"},"▶ เริ่มทั้งหมด")},
+  {k:["running","queued"],t:"กำลังทำ"},
+  {k:["failed"],t:"ไม่สำเร็จ",act:h("button",{class:"btn tonal sm",style:"margin-left:auto"},"↻ ลองใหม่")},
+  {k:["done"],t:"เสร็จแล้ว",act:h("button",{class:"btn text sm",style:"margin-left:auto"},"ไปหน้ารอโพสต์ →")},
+];
+document.getElementById("b-board").append(...cols.map(c=>{
+  const list = jobs.filter(j=>c.k.includes(j.s));
+  return h("div",{class:"b-col"},
+    h("h3",{},c.t,h("span",{class:"n"},String(list.length))),
+    c.act? h("div",{style:"display:flex;margin:-4px 0 10px"},c.act):null,
+    list.map(j=>h("article",{class:"card b-card"},
+      h("div",{class:"row"},thumb(j,44,16),h("div",{class:"title",style:"flex:1"},j.t)),
+      j.s==="running"||j.s==="failed"?steps(j):null,
+      line(j),
+      h("div",{class:"row"},h("span",{class:"meta",style:"flex:1"},`#${j.o}`),more(),primary(j)))));
+}));
+
+/* C */
+document.getElementById("c-stats").append(...[["ทั้งหมด",9,1],["รอเริ่ม",3],["กำลังทำ",3],["ไม่สำเร็จ",1],["เสร็จแล้ว",2]].map(([l,n,on])=>h("div",{class:"c-stat"+(on?" on":"")},h("span",{},l),h("span",{},String(n)))));
+document.getElementById("c-grid").append(...jobs.map(j=>{
+  const t = h("div",{class:"thumb",style:`background:${COLORS[j.id%COLORS.length]}`}, j.loading?"…":j.t.slice(0,1), badge(j));
+  if (j.s!=="running") t.append(pick("pick"));
+  if (j.s==="running") t.append(h("div",{class:"over"}, `ขั้น ${j.d+1}/6 · ${STEPS[j.d]}`));
+  return h("article",{class:"card c-card"}, t,
+    h("div",{class:"body"},
+      h("div",{class:"title"},j.t),
+      steps(j),
+      j.err?h("div",{class:"err"},"ล้มที่คลิป 2 · คิวเต็ม"):null,
+      h("div",{class:"act"},h("span",{class:"meta"},`#${j.o}`),more(),primary(j))));
+}));
+
+/* D */
+document.getElementById("d-hero").append(...jobs.filter(j=>j.s==="running").map(j=>
+  h("article",{class:"card d-run"}, thumb(j,72,24),
+    h("div",{class:"body"},
+      h("div",{class:"title"},j.t),
+      steps(j,true),
+      h("div",{style:"display:flex;align-items:center;gap:8px"},h("span",{class:"meta",style:"flex:1"},j.step),h("button",{class:"btn outlined sm"},"ยกเลิก"))))),
+  h("article",{class:"card",style:"padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px;border-style:dashed"},
+    h("div",{class:"meta"},"ช่องว่าง 1 ช่อง"),
+    h("div",{},"ถัดไป: ",h("b",{},"พัดลมพกพา USB")),
+    h("div",{class:"meta"},"จะเริ่มอัตโนมัติเมื่อมีช่องว่าง")));
+document.getElementById("d-seg").append(...[["ทั้งหมด 7",1],["รอเริ่ม 3"],["ไม่สำเร็จ 1"],["เสร็จ 2"]].map(([l,on])=>h("button",{class:on?"on":""},l)));
+document.getElementById("d-rows").append(...jobs.filter(j=>j.s!=="running").map(j=>h("tr",{},
+  h("td",{},pick()),
+  h("td",{},h("div",{class:"prod"},thumb(j,40,14),h("div",{style:"min-width:0"},h("div",{class:"title"},j.t),h("div",{class:"meta"},`#${j.o}${j.img?` · ${j.img} รูป`:""}`)))),
+  h("td",{},badge(j)),
+  h("td",{class:"stepcell"},steps(j), j.err?h("div",{class:"err",style:"font-size:12px;margin-top:3px"},"คลิป 2 · คิวเต็ม"):h("div",{class:"meta",style:"font-size:12px;margin-top:3px"}, j.s==="done"?"ครบ 6 ขั้น":`${j.d}/6`)),
+  h("td",{class:"meta"},j.ago),
+  h("td",{style:"text-align:right;white-space:nowrap"},more(),primary(j))
+)));
+
+/* switcher */
+const DESC = {
+  A:"ปรับจากของเดิม · งานที่กำลังทำอยู่บนสุด · ปุ่มหลักใบละปุ่ม",
+  B:"เห็นทุกสถานะพร้อมกัน · ปุ่มรวมอยู่หัวคอลัมน์",
+  C:"เน้นรูปสินค้า · ช่องวางลิงก์และตัวกรองอยู่ซ้ายตลอด",
+  D:"เหมาะกับงานล็อตใหญ่ · การ์ดเฉพาะงานที่กำลังทำ ที่เหลือเป็นตาราง",
+};
+function show(v){
+  for (const b of document.querySelectorAll(".switcher button")) b.setAttribute("aria-pressed", String(b.dataset.v===v));
+  for (const s of ["A","B","C","D"]) document.getElementById("v-"+s).hidden = s!==v;
+  document.getElementById("desc").textContent = DESC[v];
+  for (const c of document.querySelectorAll("input[type=checkbox]")) if (c.getAttribute("aria-label")==="เลือก") c.checked=false;
+  updSel();
+  try { location.hash = v; } catch {}
+}
+for (const b of document.querySelectorAll(".switcher button")) b.addEventListener("click",()=>show(b.dataset.v));
+show(["A","B","C","D"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "A");
+</script>
+</body>
+</html>

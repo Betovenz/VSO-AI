@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — หน้ารอโพสต์ 4 แบบ (ชุดใหม่)</title>
+<style>
+:root{
+  --primary:#ee5a24; --on-primary:#fff; --pc:#ffe6da; --on-pc:#8a2c08;
+  --bg:#fffaf7; --card:#fff; --s2:#fff1ea; --s3:#efe4de; --fg:#2a1a14; --fg2:#6f5a51; --line:#f1ded4; --line2:#e0c3b5;
+  --ok:#14803c; --ok-c:#dcf5e3; --err:#d02b2b; --err-c:#fde2e2; --info:#1f6fd1; --info-c:#e0edff; --warn:#a35b00; --warn-c:#fff0d6;
+  --hero:#fff3ed; --shadow:0 1px 2px rgba(80,30,10,.06),0 4px 14px rgba(80,30,10,.05); --r:18px; --pill:999px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --primary:#ff8150; --on-primary:#2a0d00; --pc:#4a2414; --on-pc:#ffd2bf;
+  --bg:#17110e; --card:#231a16; --s2:#2c211c; --s3:#33271f; --fg:#f6e8e1; --fg2:#c4ada3; --line:#3a2c25; --line2:#57433a;
+  --ok:#6fd896; --ok-c:#123d22; --err:#ff8a80; --err-c:#4b1515; --info:#8ab8ff; --info-c:#152f55; --warn:#ffc266; --warn-c:#45300c; --hero:#2a1d17; --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Sarabun","Noto Sans Thai","Segoe UI",system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.switcher{position:sticky;top:0;z-index:20;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .desc{margin-left:auto;font-size:13px;opacity:.75}
+.appbar{position:sticky;top:44px;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:10px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700}
+.brand h1{font-size:19px;font-weight:600;margin:0;line-height:1.2}.brand small{color:var(--fg2);font-size:12.5px}
+.nav{display:flex;gap:4px}.nav span{padding:7px 16px;border-radius:var(--pill);color:var(--fg2);font-weight:500}
+.nav span.on{background:var(--pc);color:var(--on-pc)}
+.flow{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--pill);padding:4px 12px;font-size:14px;color:var(--fg2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+main{max-width:1240px;margin:0 auto;padding:22px 24px 120px}
+.btn{border:0;border-radius:var(--pill);padding:9px 20px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sm{padding:6px 14px;font-size:14px}
+.filled{background:var(--primary);color:var(--on-primary)}
+.tonal{background:var(--pc);color:var(--on-pc)}
+.outlined{background:transparent;border:1px solid var(--line2);color:var(--fg)}
+.ghost{background:transparent;color:var(--fg2)}
+.ghost:hover{background:var(--s2)}
+.more{border:0;background:transparent;border-radius:var(--pill);width:32px;height:32px;cursor:pointer;color:var(--fg2);font-size:18px}
+.badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:var(--pill);white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ready{background:var(--ok-c);color:var(--ok)} .b-waiting{background:var(--info-c);color:var(--info)} .b-posted{background:var(--s3);color:var(--fg2)} .b-failed{background:var(--err-c);color:var(--err)} .b-posting{background:var(--warn-c);color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--fg2)}
+.err{font-size:13px;color:var(--err)}
+h2{font-size:18px;font-weight:600;margin:0}
+.grow{flex:1}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+input[type=checkbox]{accent-color:var(--primary);width:17px;height:17px;margin:0}
+textarea.cap{width:100%;border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:10px 12px;resize:vertical;font-size:14px;line-height:1.5}
+textarea.cap:focus{outline:2px solid var(--primary);border-color:transparent}
+.capfoot{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--fg2);margin-top:4px}
+.capfoot button{border:0;background:transparent;color:var(--primary);cursor:pointer;font-size:12.5px;font-weight:600;padding:2px 4px}
+.vid{position:relative;border-radius:14px;overflow:hidden;flex:none;display:grid;place-items:center;color:#fff;cursor:pointer}
+.vid .play{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:16px}
+.vid .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);font-size:11px;padding:1px 7px;border-radius:6px}
+.vid .chk{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.9);border-radius:8px;width:28px;height:28px;display:grid;place-items:center}
+.vid .bdg{position:absolute;left:8px;bottom:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;background:transparent;padding:10px 16px;cursor:pointer;color:var(--fg2);font-weight:500;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tabs .n{font-size:12px;background:var(--s3);color:var(--fg2);border-radius:var(--pill);padding:0 7px;margin-left:4px}
+.tabs button.on .n{background:var(--pc);color:var(--on-pc)}
+.topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.folder{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--fg2);border:1px solid var(--line);border-radius:var(--pill);padding:5px 6px 5px 12px;background:var(--card)}
+.folder b{color:var(--fg);font-weight:600}
+.iconbtn{border:0;background:transparent;border-radius:var(--pill);width:30px;height:30px;cursor:pointer;color:var(--fg2)}
+.iconbtn:hover{background:var(--s2)}
+.fbchip{display:inline-flex;gap:8px;align-items:center;font-size:13px;border-radius:var(--pill);padding:5px 12px;background:var(--info-c);color:var(--info);font-weight:600}
+.selectbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:var(--r);padding:10px 10px 10px 20px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:10;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+.selectbar select,.selectbar input{background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:5px 8px;color:inherit;font-size:14px}
+.selectbar select option{color:#111}
+.selectbar .btn{background:transparent;color:inherit}
+.selectbar .btn.go{background:var(--primary);color:var(--on-primary)}
+.livebar{display:flex;gap:12px;align-items:center;padding:10px 16px;border-radius:var(--r);background:var(--hero);border:1px solid color-mix(in srgb,var(--primary) 30%,var(--line));margin-bottom:14px;font-size:14px}
+.livebar .prog{flex:1;height:6px;border-radius:3px;background:var(--s3);overflow:hidden;max-width:260px}
+.livebar .prog i{display:block;height:100%;width:40%;background:var(--primary)}
+
+/* ===== E: kanban ===== */
+.e-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.e-col{background:var(--s2);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:10px;min-height:300px}
+.e-col.drop{outline:2px dashed var(--primary);outline-offset:-2px;background:color-mix(in srgb,var(--pc) 45%,var(--s2))}
+.e-colhead{display:flex;align-items:center;gap:8px;padding:2px 4px}
+.e-colhead .n{font-size:12px;background:var(--card);border-radius:var(--pill);padding:0 8px;color:var(--fg2);font-weight:600}
+.e-card{padding:10px;display:flex;flex-direction:column;gap:8px;cursor:grab}
+.e-card .top{display:flex;gap:10px}
+.e-card .cap2{font-size:13px;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.e-card.ghosted{opacity:.45}
+.e-hint{font-size:12.5px;color:var(--fg2);text-align:center;border:1.5px dashed var(--line2);border-radius:14px;padding:14px 8px}
+.bar{height:5px;border-radius:3px;background:var(--s3);overflow:hidden}.bar i{display:block;height:100%;background:var(--warn)}
+
+/* ===== F: week calendar ===== */
+.f-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+.f-tray{padding:14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:120px}
+.f-chip{display:flex;gap:10px;align-items:center;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:grab}
+.f-chip .title{font-size:13.5px}
+.f-chip.err{border-color:color-mix(in srgb,var(--err) 40%,var(--line))}
+.f-cal{overflow:auto;padding:0}
+.f-grid{display:grid;grid-template-columns:56px repeat(7,minmax(110px,1fr));min-width:860px}
+.f-grid>div{border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:58px;padding:4px;position:relative}
+.f-grid .hd{min-height:0;padding:8px 6px;text-align:center;font-size:13px;color:var(--fg2);background:var(--s2);border-top:0;position:sticky;top:0;z-index:1}
+.f-grid .hd b{display:block;font-size:18px;color:var(--fg)}
+.f-grid .hd.today{color:var(--primary)}.f-grid .hd.today b{color:var(--primary)}
+.f-grid .hr{font-size:12px;color:var(--fg2);text-align:right;padding:4px 8px 0 0;border-left:0}
+.f-grid .past{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--s3) 60%,transparent) 6px 7px)}
+.f-grid .best{background:color-mix(in srgb,var(--ok-c) 45%,transparent)}
+.f-grid .slot:hover{background:var(--s2)}
+.f-ev{display:flex;gap:6px;align-items:center;border-radius:8px;padding:3px 6px 3px 3px;font-size:12px;margin-bottom:3px;background:var(--info-c);color:var(--info);cursor:grab}
+.f-ev.posted{background:var(--s3);color:var(--fg2)} .f-ev.posting{background:var(--warn-c);color:var(--warn)}
+.f-ev .sw{width:14px;height:22px;border-radius:4px;flex:none}
+.f-ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-now{position:absolute;left:0;right:0;height:2px;background:var(--primary);z-index:2}
+.f-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--fg2);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+/* ===== G: review one-by-one ===== */
+.g-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start;max-width:1040px;margin:0 auto}
+.g-phone{width:300px;aspect-ratio:9/18.5;border-radius:38px;background:#111;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.25);position:relative}
+.g-screen{width:100%;height:100%;border-radius:30px;overflow:hidden;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.g-screen .play{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center;font-size:22px}
+.g-screen .ov{background:linear-gradient(transparent,rgba(0,0,0,.75));padding:60px 14px 16px;font-size:13px;line-height:1.45}
+.g-screen .pg{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:6px}
+.g-screen .av{width:26px;height:26px;border-radius:50%;background:#fff;color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700}
+.g-screen .side{position:absolute;right:10px;bottom:120px;display:flex;flex-direction:column;gap:16px;font-size:18px;text-align:center}
+.g-screen .side small{display:block;font-size:10px;opacity:.85}
+.g-screen .capline{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.g-panel{display:flex;flex-direction:column;gap:14px}
+.g-step{display:flex;align-items:center;gap:10px;color:var(--fg2);font-size:14px}
+.g-step .bar{flex:1;max-width:220px}.g-step .bar i{background:var(--primary)}
+.g-title{font-size:22px;font-weight:700;margin:0;line-height:1.3}
+.g-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g-actions .btn{justify-content:center;padding:14px;font-size:15.5px;border-radius:16px;flex-direction:column;gap:2px}
+.g-actions .btn small{font-weight:500;font-size:12px;opacity:.8}
+kbd{font:600 11px system-ui;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--card);color:var(--fg2)}
+.g-film{display:flex;gap:10px;overflow-x:auto;padding:16px 4px 6px;margin-top:22px;border-top:1px solid var(--line)}
+.g-film .t{flex:none;width:54px;cursor:pointer;text-align:center;font-size:11px;color:var(--fg2)}
+.g-film .t .vid{width:54px;height:96px;border-radius:10px;margin-bottom:4px}
+.g-film .t.on .vid{outline:3px solid var(--primary);outline-offset:2px}
+.g-film .t .mk{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:#fff;color:#111}
+
+/* ===== H: dashboard + table ===== */
+.h-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.h-kpi{padding:14px 16px;cursor:pointer;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
+.h-kpi .v{font-size:28px;font-weight:700;line-height:1.1}
+.h-kpi .l{font-size:13px;color:var(--fg2)}
+.h-kpi.on{outline:2px solid var(--primary);outline-offset:-1px;background:color-mix(in srgb,var(--pc) 35%,var(--card))}
+.h-kpi .goal{height:6px;border-radius:3px;background:var(--s3);margin-top:8px;overflow:hidden}.h-kpi .goal i{display:block;height:100%;background:var(--ok)}
+.h-tools{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.h-search{flex:1;min-width:200px;max-width:360px;border:1px solid var(--line2);border-radius:var(--pill);padding:7px 14px;background:var(--card)}
+.h-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.h-table th{font-size:12.5px;color:var(--fg2);font-weight:600;text-align:left;padding:10px 12px;background:var(--s2);white-space:nowrap}
+.h-table td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:middle;font-size:14px}
+.h-table tr.sel td{background:color-mix(in srgb,var(--pc) 30%,var(--card))}
+.h-table tr:hover td{background:var(--s2)}
+.h-clip{display:flex;gap:10px;align-items:center;min-width:0}
+.h-cap{border:1px solid transparent;border-radius:8px;padding:4px 8px;width:100%;min-width:220px;background:transparent;font-size:13.5px;color:var(--fg2);resize:none;height:32px;overflow:hidden;line-height:1.5}
+.h-cap:hover{border-color:var(--line2)}
+.h-cap:focus{height:110px;overflow:auto;outline:2px solid var(--primary);background:var(--bg);color:var(--fg)}
+.h-act{display:flex;gap:4px;justify-content:flex-end}
+@media (max-width:900px){.f-wrap,.g-wrap{grid-template-columns:1fr}.f-tray{position:static}.g-phone{margin:0 auto}.h-kpis{grid-template-columns:repeat(2,1fr)}.h-hide{display:none}}
+</style>
+</head>
+<body>
+<div class="switcher" role="group" aria-label="เลือกแบบ">
+  <b>หน้ารอโพสต์ (ชุดใหม่)</b>
+  <button data-v="E">E · บอร์ดตามสถานะ</button>
+  <button data-v="F">F · ปฏิทินรายสัปดาห์</button>
+  <button data-v="G">G · ตรวจทีละคลิป</button>
+  <button data-v="H">H · สรุปยอด + ตาราง</button>
+  <span class="desc" id="desc"></span>
+</div>
+<header class="appbar">
+  <div class="brand"><div class="logo">S</div><div><h1>ShopFlowV1</h1><small>ลิงก์ Shopee → คลิปรีวิว AI</small></div></div>
+  <nav class="nav"><span>สร้างวิดีโอ</span><span class="on">รอโพสต์</span><span>ประวัติ</span><span>ตั้งค่า</span></nav>
+  <div class="flow"><span class="dot"></span>Flow พร้อมใช้งาน</div>
+</header>
+
+<main>
+  <div class="topbar">
+    <span class="folder">📁 <b>D:\Reels\ShopFlow</b> · 9 คลิป <button class="iconbtn" title="สแกน .mp4 ใหม่">↻</button><button class="iconbtn" title="เปลี่ยนโฟลเดอร์">⋯</button></span>
+    <span class="fbchip">f เพจ: ร้านของใช้น่ารัก</span>
+    <span class="grow"></span>
+    <span class="meta">คลิปที่โพสต์แล้วย้ายไป trash/ และลบเองหลัง 24 ชม.</span>
+  </div>
+
+  <!-- E -->
+  <section id="v-E">
+    <div class="livebar"><b>กำลังโพสต์ 2/5</b><span class="prog"><i></i></span><span class="meta">คลิปถัดไป 14:30 · ห่างกัน 20 นาที</span><span class="grow"></span><span class="meta">ลากการ์ดไปคอลัมน์ “ตั้งเวลาแล้ว” เพื่อเข้าคิวช่องเวลาถัดไป</span></div>
+    <div class="e-board" id="e-board"></div>
+  </section>
+
+  <!-- F -->
+  <section id="v-F" hidden>
+    <div class="f-wrap">
+      <aside class="card f-tray">
+        <div class="row"><h2>ยังไม่ตั้งเวลา</h2><span class="grow"></span><span class="meta" id="f-n"></span></div>
+        <div class="meta">ลากคลิปลงช่องในปฏิทิน หรือ</div>
+        <button class="btn tonal sm" style="justify-content:center">⚡ เติมช่องว่างอัตโนมัติ</button>
+        <div id="f-tray" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="e-hint">วางคลิปตรงนี้เพื่อถอดออกจากตาราง</div>
+      </aside>
+      <div>
+        <div class="row wrap" style="margin-bottom:10px">
+          <button class="btn outlined sm">‹</button><h2>30 พ.ย. – 6 ธ.ค. 2569</h2><button class="btn outlined sm">›</button><button class="btn ghost sm">วันนี้</button>
+          <span class="grow"></span>
+          <span class="meta">เพจโพสต์ได้สูงสุด 6 คลิป/วัน</span>
+        </div>
+        <div class="card f-cal"><div class="f-grid" id="f-grid"></div></div>
+        <div class="legend"><span><i style="background:var(--info-c)"></i>ตั้งเวลาแล้ว</span><span><i style="background:var(--warn-c)"></i>กำลังโพสต์</span><span><i style="background:var(--s3)"></i>โพสต์แล้ว</span><span><i style="background:var(--ok-c)"></i>ช่วงคนดูเยอะ (19:00–21:00)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- G -->
+  <section id="v-G" hidden>
+    <div class="g-wrap" id="g-wrap"></div>
+    <div class="g-film" id="g-film"></div>
+  </section>
+
+  <!-- H -->
+  <section id="v-H" hidden>
+    <div class="h-kpis" id="h-kpis"></div>
+    <div class="h-tools">
+      <input class="h-search" placeholder="🔍 ค้นหาชื่อสินค้า / แคปชั่น">
+      <select class="btn outlined sm" aria-label="เรียงตาม"><option>เรียง: ใหม่สุดก่อน</option><option>เวลาโพสต์</option><option>ชื่อ A–Z</option></select>
+      <span class="grow"></span>
+      <button class="btn ghost sm">✨ คิดแคปชั่นใหม่ที่เลือก</button>
+      <button class="btn filled sm">🚀 โพสต์ที่พร้อมทั้งหมด (3)</button>
+    </div>
+    <div style="overflow-x:auto"><table class="h-table" id="h-table"></table></div>
+  </section>
+</main>
+
+<div class="selectbar" id="selectbar" hidden>
+  <b>เลือก 2 คลิป</b>
+  <select aria-label="รูปแบบการโพสต์"><option>โพสต์เลย ทยอยลง</option><option>ตั้งเวลาเริ่ม</option></select>
+  <span style="font-size:14px">ห่าง</span><input type="number" value="20" style="width:60px" aria-label="ห่างกัน (นาที)"><span style="font-size:14px">นาที</span>
+  <button class="btn sm">ลบ</button>
+  <button class="btn sm go">🚀 โพสต์ 2 คลิป</button>
+</div>
+
+<script>
+const COLORS=["#ee5a24","#d97706","#be123c","#c2410c","#e11d48","#b45309","#ea580c","#9f1239","#f59e0b"];
+const ST={ready:"พร้อมโพสต์",waiting:"ตั้งเวลาแล้ว",posting:"กำลังโพสต์",posted:"โพสต์แล้ว",failed:"ไม่สำเร็จ"};
+const items=[
+  {id:1,s:"ready",t:"ที่ชาร์จไร้สาย 15W พับได้ ชาร์จเร็ว",cap:"ชาร์จไวไม่ต้องเสียบสาย 🔌 พับเก็บได้ พกใส่กระเป๋าสบาย รองรับทุกรุ่นที่ชาร์จไร้สายได้\n\n👉 พิกัดในคอมเมนต์\n#ที่ชาร์จไร้สาย #ของมันต้องมี #รีวิว",file:"ที่ชาร์จไร้สาย.mp4",ago:"20 นาทีที่แล้ว",sel:true},
+  {id:2,s:"ready",t:"กระบอกน้ำเก็บความเย็น 900ml",cap:"เย็นนาน 24 ชม. จริงไหม? ลองให้ดูเลย 🧊 สแตนเลส 2 ชั้น ไม่มีเหงื่อเกาะ\n#กระบอกน้ำ #เก็บความเย็น",file:"กระบอกน้ำ 900ml.mp4",ago:"35 นาทีที่แล้ว",sel:true},
+  {id:3,s:"ready",t:"พัดลมพกพา USB ปรับได้ 3 ระดับ",cap:"ร้อนแค่ไหนก็เอาอยู่ 🌬️ เล็กแต่แรง ชาร์จ USB ได้\n#พัดลมพกพา",file:"พัดลมพกพา.mp4",ago:"1 ชม.ที่แล้ว"},
+  {id:4,s:"waiting",t:"เคสโทรศัพท์กันกระแทก ใส",cap:"ตกจากโต๊ะก็ไม่หวั่น 📱 ใสไม่เหลือง\n#เคสมือถือ",file:"เคส iPhone 15.mp4",at:"วันนี้ 14:30",day:2,hr:14},
+  {id:5,s:"waiting",t:"ไฟ LED เส้น 5 เมตร รีโมท",cap:"เปลี่ยนห้องธรรมดาให้ปังใน 5 นาที ✨\n#ไฟLED #แต่งห้อง",file:"ไฟ LED.mp4",at:"วันนี้ 19:00",day:2,hr:19},
+  {id:6,s:"posting",t:"แก้วกาแฟเซรามิก ฝาไม้",cap:"มินิมอลสายคาเฟ่ต้องมี ☕\n#แก้วกาแฟ",file:"แก้วกาแฟ.mp4",at:"กำลังอัปโหลด 60%",day:2,hr:13},
+  {id:7,s:"failed",t:"หมอนรองคอเมมโมรี่โฟม",cap:"นั่งรถนานก็ไม่เมื่อย 😴\n#หมอนรองคอ",file:"หมอนรองคอ.mp4",err:"Token หมดอายุ — ไปตั้งค่าเพจใหม่"},
+  {id:8,s:"posted",t:"ร่มพับ 3 ตอน กัน UV",cap:"แดดแรงฝนตกก็ไม่กลัว ☂️",file:"ร่มพับ.mp4",at:"เมื่อวาน 19:00",day:1,hr:19},
+  {id:9,s:"posted",t:"กระเป๋าผ้าแคนวาส มินิมอล",cap:"ใส่โน้ตบุ๊กได้ 👜",file:"กระเป๋าผ้า.mp4",at:"เมื่อวาน 21:00",day:1,hr:21},
+];
+const h=(tag,a={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(k==="class")n.className=v;else if(k==="style")n.style.cssText=v;else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v);}for(const k of kids.flat())if(k!=null&&k!==false)n.append(k);return n;};
+const badge=i=>h("span",{class:`badge b-${i.s}`},ST[i.s]);
+const col=i=>COLORS[i.id%9];
+function vid(i,w,opts={}){
+  const v=h("div",{class:"vid",style:`background:${col(i)};${w?`width:${w}px;height:${Math.round(w*16/9)}px`:""}`},h("div",{class:"play",style:w&&w<60?"width:24px;height:24px;font-size:10px":""},"▶"));
+  if(!opts.nodur)v.append(h("span",{class:"dur"},"0:20"));
+  return v;
+}
+function primary(i){
+  if(i.s==="ready")return h("button",{class:"btn filled sm"},"🚀 โพสต์");
+  if(i.s==="failed")return h("button",{class:"btn filled sm"},"↻ โพสต์ใหม่");
+  if(i.s==="waiting")return h("button",{class:"btn outlined sm"},"ยกเลิกเวลา");
+  if(i.s==="posted")return h("button",{class:"btn tonal sm"},"ดูบนเพจ ↗");
+  return h("button",{class:"btn outlined sm",disabled:""},"กำลังโพสต์…");
+}
+const more=()=>h("button",{class:"more",title:"ดูสินค้า · แก้แคปชั่น · คิดแคปชั่นใหม่ · ลบ"},"⋯");
+
+/* ===== E: kanban ===== */
+const COLS=[
+  ["ready","พร้อมโพสต์",()=>h("button",{class:"btn ghost sm"},"โพสต์ทั้งหมด")],
+  ["waiting","ตั้งเวลาแล้ว",null],
+  ["posting","กำลังโพสต์",null],
+  ["failed","ไม่สำเร็จ",()=>h("button",{class:"btn ghost sm"},"ลองใหม่ทั้งหมด")],
+  ["posted","โพสต์แล้ว (24 ชม.)",null],
+];
+function renderE(){
+  const board=document.getElementById("e-board");board.replaceChildren();
+  for(const[k,label,act]of COLS){
+    const list=items.filter(i=>i.s===k);
+    const c=h("div",{class:"e-col"},
+      h("div",{class:"e-colhead"},h("span",{class:`badge b-${k}`},label),h("span",{class:"n"},String(list.length)),h("span",{class:"grow"}),act?act():null));
+    c.addEventListener("dragover",e=>{e.preventDefault();c.classList.add("drop");});
+    c.addEventListener("dragleave",()=>c.classList.remove("drop"));
+    c.addEventListener("drop",e=>{e.preventDefault();const id=+e.dataTransfer.getData("id");const it=items.find(x=>x.id===id);
+      if(it&&(k==="waiting"||k==="ready")){it.s=k;if(k==="waiting")it.at="วันนี้ 15:10";else delete it.at;delete it.err;}renderE();});
+    for(const i of list){
+      const card=h("article",{class:"card e-card",draggable:"true"},
+        h("div",{class:"top"},vid(i,48,{nodur:true}),h("div",{style:"min-width:0;flex:1"},h("div",{class:"title",style:"font-size:14px;white-space:normal;line-height:1.35"},i.t),
+          h("div",{class:i.err?"err":"meta",style:"font-size:12.5px;margin-top:2px"},i.err?"⚠ "+i.err:i.at?(k==="waiting"?"⏰ ":"")+i.at:"สร้างเมื่อ "+i.ago))),
+        k==="posting"?h("div",{class:"bar"},h("i",{style:"width:60%"})):h("div",{class:"cap2"},i.cap),
+        k==="posting"?null:h("div",{class:"row"},more(),h("span",{class:"grow"}),primary(i)));
+      card.addEventListener("dragstart",e=>{e.dataTransfer.setData("id",i.id);card.classList.add("ghosted");});
+      card.addEventListener("dragend",()=>card.classList.remove("ghosted"));
+      c.append(card);
+    }
+    if(!list.length)c.append(h("div",{class:"e-hint"},k==="waiting"?"ลากคลิปมาวางเพื่อเข้าคิว":"ว่าง"));
+    board.append(c);
+  }
+}
+renderE();
+
+/* ===== F: week calendar ===== */
+function renderF(){
+  const tray=items.filter(i=>i.s==="ready"||i.s==="failed");
+  document.getElementById("f-n").textContent=tray.length+" คลิป";
+  document.getElementById("f-tray").replaceChildren(...tray.map(i=>h("div",{class:"f-chip"+(i.err?" err":""),draggable:"true"},
+    vid(i,30,{nodur:true}),h("div",{style:"min-width:0"},h("div",{class:"title"},i.t),h("div",{class:i.err?"err":"meta",style:"font-size:12px"},i.err?"⚠ Token หมดอายุ":"0:20 · "+i.ago)))));
+  const g=document.getElementById("f-grid");g.replaceChildren();
+  const days=[["จ.",30],["อ.",1],["พ.",2],["พฤ.",3],["ศ.",4],["ส.",5],["อา.",6]];
+  g.append(h("div",{class:"hd",style:"border-left:0"}));
+  days.forEach(([d,n],ix)=>g.append(h("div",{class:"hd"+(ix===2?" today":"")},d,h("b",{},String(n)))));
+  for(let hr=9;hr<=22;hr++){
+    g.append(h("div",{class:"hr"},String(hr).padStart(2,"0")+":00"));
+    days.forEach((_,ix)=>{
+      const past=ix<2||(ix===2&&hr<13);
+      const cell=h("div",{class:"slot"+(past?" past":"")+(!past&&hr>=19&&hr<21?" best":"")});
+      for(const i of items.filter(x=>x.day===ix&&x.hr===hr))
+        cell.append(h("div",{class:"f-ev "+i.s,title:i.t},h("i",{class:"sw",style:`background:${col(i)}`}),h("span",{},(i.s==="posting"?"⏳ ":i.s==="posted"?"✓ ":"")+i.t)));
+      if(ix===2&&hr===13)cell.append(h("div",{class:"f-now",style:"top:62%"}));
+      g.append(cell);
+    });
+  }
+}
+renderF();
+
+/* ===== G: review one-by-one ===== */
+const queue=items.filter(i=>i.s==="ready"||i.s==="failed"||i.s==="waiting");
+let gIx=0;const decided={};
+function renderG(){
+  const i=queue[gIx];
+  document.getElementById("g-wrap").replaceChildren(
+    h("div",{class:"g-phone"},h("div",{class:"g-screen",style:`background:linear-gradient(160deg,${col(i)},#1b0d07)`},
+      h("div",{class:"play"},"▶"),
+      h("div",{class:"side"},h("div",{},"👍",h("small",{},"ถูกใจ")),h("div",{},"💬",h("small",{},"ความเห็น")),h("div",{},"↗",h("small",{},"แชร์"))),
+      h("div",{class:"ov"},h("div",{class:"pg"},h("span",{class:"av"},"ร"),"ร้านของใช้น่ารัก"),h("div",{class:"capline"},i.cap)))),
+    h("div",{class:"g-panel"},
+      h("div",{class:"g-step"},h("b",{style:"color:var(--fg)"},`คลิป ${gIx+1} จาก ${queue.length}`),h("span",{class:"bar"},h("i",{style:`width:${(gIx+1)/queue.length*100}%`})),h("span",{},`ตรวจแล้ว ${Object.keys(decided).length}`)),
+      h("div",{class:"row"},badge(i),i.at?h("span",{class:"meta"},"⏰ "+i.at):null),
+      h("h2",{class:"g-title"},i.t),
+      i.err?h("div",{class:"card",style:"padding:10px 14px;background:var(--err-c);border-color:transparent;color:var(--err);font-size:14px"},"⚠ "+i.err+" แล้วกด “โพสต์ใหม่”"):null,
+      h("div",{class:"row meta wrap"},h("a",{href:"#",class:"meta"},"ดูสินค้าใน Shopee ↗"),h("span",{},"·"),h("span",{},"📄 "+i.file),h("span",{},"·"),h("span",{},"0:20 · 9:16")),
+      h("div",{},h("div",{class:"row",style:"margin-bottom:4px"},h("b",{style:"font-size:14px"},"แคปชั่น"),h("span",{class:"grow"}),h("button",{class:"btn ghost sm"},"✨ คิดใหม่"),h("button",{class:"btn ghost sm"},"คัดลอก")),
+        h("textarea",{class:"cap",rows:"6",oninput:e=>{i.cap=e.target.value;document.querySelector(".g-screen .capline").textContent=i.cap;}},i.cap),
+        h("div",{class:"capfoot"},h("span",{},`✓ บันทึกแล้ว · ${i.cap.length} ตัวอักษร`),h("span",{class:"grow"}),h("span",{},"ตัวอย่างในมือถือซ้ายมืออัปเดตตามที่พิมพ์"))),
+      h("div",{class:"g-actions"},
+        h("button",{class:"btn filled",onclick:()=>decide("post")},i.s==="failed"?"↻ โพสต์ใหม่":"🚀 โพสต์เลย",h("small",{},h("kbd",{},"P"))),
+        h("button",{class:"btn tonal",onclick:()=>decide("sched")},"⏰ เข้าคิว 15:10",h("small",{},"ช่องว่างถัดไป · ",h("kbd",{},"Q"))),
+        h("button",{class:"btn outlined",onclick:()=>decide("skip")},"ข้ามไปก่อน",h("small",{},h("kbd",{},"→"))),
+        h("button",{class:"btn outlined",style:"color:var(--err)",onclick:()=>decide("del")},"🗑 ลบคลิปนี้",h("small",{},h("kbd",{},"Del")))),
+      h("div",{class:"meta"},"กดปุ่มแล้วไปคลิปถัดไปเอง · ",h("kbd",{},"←")," ",h("kbd",{},"→")," เลื่อนดู")));
+  const MK={post:["🚀","var(--ok)"],sched:["⏰","var(--info)"],skip:["–","#999"],del:["✕","var(--err)"]};
+  document.getElementById("g-film").replaceChildren(...queue.map((q,ix)=>{
+    const v=vid(q,54,{nodur:true});
+    if(decided[q.id])v.append(h("span",{class:"mk",style:`background:${MK[decided[q.id]][1]};color:#fff`},MK[decided[q.id]][0]));
+    return h("div",{class:"t"+(ix===gIx?" on":""),onclick:()=>{gIx=ix;renderG();}},v,(ix+1)+". "+q.t.split(" ")[0]);
+  }));
+}
+function decide(k){decided[queue[gIx].id]=k;gIx=Math.min(gIx+1,queue.length-1);renderG();}
+document.addEventListener("keydown",e=>{
+  if(document.getElementById("v-G").hidden||e.target.tagName==="TEXTAREA")return;
+  if(e.key==="ArrowRight"){gIx=Math.min(gIx+1,queue.length-1);renderG();}
+  if(e.key==="ArrowLeft"){gIx=Math.max(gIx-1,0);renderG();}
+  if(e.key==="p"||e.key==="P")decide("post");
+  if(e.key==="q"||e.key==="Q")decide("sched");
+});
+renderG();
+
+/* ===== H: dashboard + table ===== */
+let hFilter="ready";
+const KPIS=[
+  ["ready","พร้อมโพสต์",()=>items.filter(i=>i.s==="ready").length,"var(--ok)"],
+  ["waiting","ตั้งเวลาแล้ว",()=>items.filter(i=>i.s==="waiting").length,"var(--info)"],
+  ["posting","กำลังโพสต์",()=>items.filter(i=>i.s==="posting").length,"var(--warn)"],
+  ["failed","ไม่สำเร็จ",()=>items.filter(i=>i.s==="failed").length,"var(--err)"],
+  ["posted","โพสต์วันนี้",()=>"4/6","var(--fg)"],
+];
+function renderH(){
+  document.getElementById("h-kpis").replaceChildren(...KPIS.map(([k,l,v,c])=>h("button",{class:"h-kpi"+(hFilter===k?" on":""),onclick:()=>{hFilter=hFilter===k?"all":k;renderH();}},
+    h("div",{class:"l"},l),h("div",{class:"v",style:`color:${c}`},String(v())),
+    k==="posted"?h("div",{class:"goal"},h("i",{style:"width:66%"})):h("div",{class:"meta",style:"font-size:12px;margin-top:4px"},k==="failed"?"แตะเพื่อดูสาเหตุ":k==="waiting"?"ถัดไป 14:30":k==="ready"?"รอคุณกดโพสต์":"60%"))));
+  const rows=items.filter(i=>hFilter==="all"||i.s===hFilter);
+  const t=document.getElementById("h-table");
+  t.replaceChildren(
+    h("thead",{},h("tr",{},h("th",{style:"width:36px"},h("input",{type:"checkbox","aria-label":"เลือกทั้งหมด"})),h("th",{},"คลิป"),h("th",{},"แคปชั่น (คลิกเพื่อแก้)"),h("th",{},"สถานะ"),h("th",{class:"h-hide"},"เวลา"),h("th",{style:"text-align:right"},""))),
+    h("tbody",{},...rows.map(i=>h("tr",{class:i.sel?"sel":""},
+      h("td",{},(i.s==="ready"||i.s==="failed")?h("input",Object.assign({type:"checkbox","aria-label":"เลือก"},i.sel?{checked:""}:{})):null),
+      h("td",{},h("div",{class:"h-clip"},vid(i,30,{nodur:true}),h("div",{style:"min-width:0;max-width:240px"},h("div",{class:"title"},i.t),h("a",{href:"#",class:"meta",style:"font-size:12px"},"ดูสินค้า ↗")))),
+      h("td",{style:"width:40%"},h("textarea",{class:"h-cap"},i.cap)),
+      h("td",{},badge(i),i.err?h("div",{class:"err",style:"font-size:12px;margin-top:2px;max-width:180px"},i.err):null),
+      h("td",{class:"h-hide meta",style:"white-space:nowrap"},i.at||i.ago||"—"),
+      h("td",{},h("div",{class:"h-act"},more(),primary(i)))))),
+  );
+  if(!rows.length)t.append(h("tbody",{},h("tr",{},h("td",{colspan:"6",style:"text-align:center;padding:30px",class:"meta"},"ไม่มีคลิปในสถานะนี้"))));
+}
+renderH();
+
+const DESC={
+  E:"เห็นทุกสถานะพร้อมกันเป็นคอลัมน์ · ลากการ์ดเข้าคอลัมน์ “ตั้งเวลาแล้ว” เพื่อเข้าคิว",
+  F:"วางแผนทั้งสัปดาห์ · ลากคลิปจากถาดซ้ายลงช่องเวลา · ไฮไลต์ช่วงคนดูเยอะ",
+  G:"ตรวจทีละคลิปเหมือนดูบนมือถือ · กดโพสต์/เข้าคิว/ข้าม แล้วไปคลิปถัดไปเอง (มีคีย์ลัด)",
+  H:"ตัวเลขสรุปด้านบนกดเป็นตัวกรองได้ · ตารางแน่น แก้แคปชั่นในแถว เหมาะกับคลิปจำนวนมาก",
+};
+function show(v){
+  for(const b of document.querySelectorAll(".switcher button"))b.setAttribute("aria-pressed",String(b.dataset.v===v));
+  for(const s of "EFGH")document.getElementById("v-"+s).hidden=s!==v;
+  document.getElementById("selectbar").hidden=v!=="H";
+  document.getElementById("desc").textContent=DESC[v];
+}
+for(const b of document.querySelectorAll(".switcher button"))b.addEventListener("click",()=>show(b.dataset.v));
+show("E");
+</script>
+</body>
+</html>

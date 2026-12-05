@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFlowV1 — การ์ดเพจ 4 แบบ</title>
+<!-- ใช้สไตล์จริงของแอป แล้วทับเฉพาะการ์ดเพจ -->
+<link rel="stylesheet" href="../extension/app.css">
+<style>
+.switcher{position:sticky;top:0;z-index:20;background:#111;color:#eee;display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.switcher b{margin-right:6px;font-weight:500;font-size:14px}
+.switcher button{border:0;border-radius:16px;padding:6px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px;opacity:.7}
+.switcher button[aria-pressed=true]{background:#eee;color:#111;opacity:1}
+.switcher .desc{flex-basis:100%;font-size:13px;opacity:.75;padding:2px 4px 0}
+.stage{max-width:760px;margin:24px auto;padding:0 16px}
+.stage h2{font-size:18px;margin:0 0 4px}
+.stage > p{margin:0 0 14px;color:var(--on-surface-variant);font-size:13.5px}
+.list{display:grid;gap:10px}
+.v{display:none}
+body[data-v="1"] .v1, body[data-v="2"] .v2, body[data-v="3"] .v3, body[data-v="4"] .v4{display:grid}
+
+/* shared bits */
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:12.5px;color:var(--on-surface-variant);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub .dot{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.5}
+.off .av,.off .nm,.off .sub{opacity:.5}
+.ibtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--outline-variant);background:var(--surface-1);display:grid;place-items:center;cursor:pointer;font-size:15px;color:var(--on-surface-variant)}
+.ibtn:hover{background:var(--surface-2);color:var(--on-surface)}
+.ibtn.del:hover{background:var(--err-c);border-color:var(--err-c);color:var(--err)}
+.sw{margin:0 !important;align-items:center !important;font-size:13px;white-space:nowrap}
+.tag.ok{background:var(--ok-c);color:var(--ok)}
+.tag.bad{background:var(--err-c);color:var(--err)}
+.linkbtn{border:0;background:none;padding:4px 6px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;color:var(--on-surface-variant);display:inline-flex;gap:6px;align-items:center}
+.linkbtn:hover{background:var(--surface-2);color:var(--on-surface)}
+.linkbtn.del{color:var(--err)}
+.linkbtn.del:hover{background:var(--err-c)}
+
+/* ---------- 1: one row, icon buttons ---------- */
+.c1{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--outline-variant);border-radius:var(--radius-l);background:var(--surface-1)}
+.c1 .acts{display:flex;gap:6px}
+.c1.off{background:var(--surface-2)}
+
+/* ---------- 2: two rows, toolbar underneath ---------- */
+.c2{border:1px solid var(--outline-variant);border-radius:var(--radius-l);background:var(--surface-1);overflow:hidden}
+.c2 .top{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px}
+.c2 .bar{display:flex;gap:4px;align-items:center;padding:6px 10px;border-top:1px solid var(--outline-variant);background:var(--surface-2)}
+.c2 .bar .sp{flex:1}
+.c2.off .top{background:var(--surface-2)}
+
+/* ---------- 3: overflow menu ---------- */
+.c3{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--outline-variant);border-radius:var(--radius-l);background:var(--surface-1)}
+.c3.off{background:var(--surface-2)}
+.c3 .cnt{font-size:13px;color:var(--on-surface-variant);text-align:right;min-width:52px}
+.c3 .cnt b{display:block;font-size:18px;color:var(--on-surface);line-height:1.1}
+.more{position:relative}
+.more summary{list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more .pop{position:absolute;right:0;top:40px;z-index:5;min-width:190px;padding:6px;border-radius:14px;background:var(--surface-1);border:1px solid var(--outline-variant);box-shadow:0 8px 28px rgba(60,20,5,.16);display:grid}
+.more .pop .linkbtn{justify-content:flex-start;padding:9px 10px;font-size:14px;color:var(--on-surface)}
+.more .pop .linkbtn.del{color:var(--err)}
+.more .pop hr{border:0;border-top:1px solid var(--outline-variant);margin:4px 2px}
+
+/* ---------- 4: tiles, 2 columns ---------- */
+.v4{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.c4{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--outline-variant);border-radius:var(--radius-l);background:var(--surface-1);position:relative}
+.c4.off{background:var(--surface-2)}
+.c4 .hd{display:flex;gap:12px;align-items:center;min-width:0}
+.c4 .hd > div{min-width:0}
+.c4 .stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.c4 .ft{display:flex;align-items:center;gap:6px;padding-top:12px;border-top:1px solid var(--outline-variant);margin-top:auto}
+.c4 .ft .sp{flex:1}
+.c4.bad{border-color:var(--err)}
+</style>
+</head>
+<body data-v="1">
+<div class="switcher">
+  <b>การ์ดเพจ</b>
+  <button data-set="1" aria-pressed="true">แบบ 1 · แถวเดียว ปุ่มไอคอน</button>
+  <button data-set="2" aria-pressed="false">แบบ 2 · 2 ชั้น แถบปุ่มด้านล่าง</button>
+  <button data-set="3" aria-pressed="false">แบบ 3 · เมนู ⋯</button>
+  <button data-set="4" aria-pressed="false">แบบ 4 · การ์ดตาราง 2 คอลัมน์</button>
+  <div class="desc" id="desc"></div>
+</div>
+
+<main class="stage">
+  <h2>เพจที่เชื่อมอยู่ (3)</h2>
+  <p>ปิดใช้งานชั่วคราว = ระบบจะไม่ส่งคลิปเข้าเพจนี้ ไม่โพสต์ลงเพจนี้ และเพจนี้จะไม่แสดงในหน้ารอโพสต์ คลิปเดิมของเพจยังอยู่ เปิดอีกครั้งก็กลับมาเหมือนเดิม</p>
+
+  <!-- ============ 1 ============ -->
+  <div class="list v v1" id="v1"></div>
+  <!-- ============ 2 ============ -->
+  <div class="list v v2" id="v2"></div>
+  <!-- ============ 3 ============ -->
+  <div class="list v v3" id="v3"></div>
+  <!-- ============ 4 ============ -->
+  <div class="list v v4" id="v4"></div>
+</main>
+
+<script>
+const PAGES = [
+  { name: "ป้ายยาเก่ง", id: "1457728587427080", color: "#e8692f", clips: 0, state: "ok" },
+  { name: "ป้ายยาของเด็ด", id: "1536732249525398", color: "#2e7d5b", clips: 3, state: "bad" },
+  { name: "ป้ายยาทุกวัน", id: "1503516196174328", color: "#5b5bd6", clips: 7, state: "off" },
+];
+const DESC = {
+  1: "ทุกอย่างอยู่แถวเดียว — สถานะกับจำนวนคลิปย้ายไปใต้ชื่อ ปุ่ม Copy / แก้ไข / ลบ เป็นไอคอนเล็ก (ชี้เมาส์เห็นชื่อปุ่ม) ประหยัดที่สุด",
+  2: "ชั้นบน: ชื่อ + สวิตช์ ชั้นล่าง: แถบปุ่มแบบตัวหนังสือ — อ่านง่ายสุด ปุ่มลบแยกไปขวาสุดกันกดพลาด",
+  3: "แถวเดียว เหลือแค่สถานะ จำนวนคลิป สวิตช์ และปุ่ม ⋯ — กด ⋯ จะเห็น Copy Token / แก้ไข Token / ลบเพจ หน้าตาสะอาดสุด",
+  4: "การ์ดเป็นช่อง 2 คอลัมน์ (เพจเยอะก็ดูได้ทีเดียว) — สวิตช์อยู่ล่างซ้าย ปุ่มไอคอนล่างขวา เพจที่ Token เสียมีขอบแดง",
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tag = (p) => p.state === "off" ? `<span class="tag">⏸ ปิดใช้งานชั่วคราว</span>`
+  : p.state === "bad" ? `<button type="button" class="tag bad">⚠ Token ใช้ไม่ได้ — ใส่ใหม่</button>`
+  : `<span class="tag ok">● เชื่อมอยู่</span>`;
+const sw = (p) => `<label class="switch sw"><input type="checkbox" ${p.state === "off" ? "" : "checked"}><span class="track"><span class="thumb"></span></span><span>${p.state === "off" ? "ปิดอยู่" : "เปิดอยู่"}</span></label>`;
+const av = (p) => `<span class="av" style="background:${p.color}">${esc([...p.name][0])}</span>`;
+const who = (p, extra = "") => `<div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="sub">ID: ${p.id}${extra}</div></div>`;
+const off = (p) => (p.state === "off" ? " off" : "");
+
+document.getElementById("v1").innerHTML = PAGES.map((p) => `
+  <div class="c1${off(p)}">
+    ${av(p)}
+    <div style="min-width:0"><div class="nm">${esc(p.name)}</div>
+      <div class="sub">${tag(p)}<span>${p.clips} คลิป</span><span class="dot"></span><span>ID: ${p.id}</span></div></div>
+    <div class="acts">
+      <button class="ibtn" title="คัดลอก Token">📋</button>
+      <button class="ibtn" title="แก้ไข Token">✏️</button>
+      <button class="ibtn del" title="ลบเพจ">🗑</button>
+    </div>
+    ${sw(p)}
+  </div>`).join("");
+
+document.getElementById("v2").innerHTML = PAGES.map((p) => `
+  <div class="c2${off(p)}">
+    <div class="top">${av(p)}${who(p, `<span class="dot"></span><span>${p.clips} คลิปรอโพสต์</span>`)}${sw(p)}</div>
+    <div class="bar">
+      ${tag(p)}
+      <span class="sp"></span>
+      <button class="linkbtn">📋 Copy Token</button>
+      <button class="linkbtn">✏️ แก้ไข Token</button>
+      <button class="linkbtn del">🗑 ลบเพจ</button>
+    </div>
+  </div>`).join("");
+
+document.getElementById("v3").innerHTML = PAGES.map((p) => `
+  <div class="c3${off(p)}">
+    ${av(p)}${who(p)}
+    ${tag(p)}
+    <div class="cnt"><b>${p.clips}</b>คลิป</div>
+    <div style="display:flex;gap:10px;align-items:center">${sw(p)}
+      <details class="more"><summary class="ibtn" title="ตัวเลือกเพิ่มเติม">⋯</summary>
+        <div class="pop">
+          <button class="linkbtn">📋 คัดลอก Token</button>
+          <button class="linkbtn">✏️ แก้ไข Token</button>
+          <hr>
+          <button class="linkbtn del">🗑 ลบเพจ</button>
+        </div>
+      </details>
+    </div>
+  </div>`).join("");
+
+document.getElementById("v4").innerHTML = PAGES.map((p) => `
+  <div class="c4${off(p)}${p.state === "bad" ? " bad" : ""}">
+    <div class="hd">${av(p)}${who(p)}</div>
+    <div class="stats">${tag(p)}<span class="tag">${p.clips} คลิป</span></div>
+    <div class="ft">${sw(p)}<span class="sp"></span>
+      <button class="ibtn" title="คัดลอก Token">📋</button>
+      <button class="ibtn" title="แก้ไข Token">✏️</button>
+      <button class="ibtn del" title="ลบเพจ">🗑</button>
+    </div>
+  </div>`).join("");
+
+const set = (v) => {
+  document.body.dataset.v = v;
+  document.querySelectorAll(".switcher button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === v)));
+  document.getElementById("desc").textContent = DESC[v];
+};
+document.querySelectorAll(".switcher button").forEach((b) => b.addEventListener("click", () => set(b.dataset.set)));
+set(new URLSearchParams(location.search).get("v") || "1");
+</script>
+</body>
+</html>

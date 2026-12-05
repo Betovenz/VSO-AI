@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Flow2Face",
+  "version": "0.1.1",
+  "description": "วางลิงก์สินค้า Shopee แล้วให้ Google Flow สร้างคลิปรีวิว 2 คลิปต่อกัน — ทำงานทั้งหมดใน Chrome ไม่ต้องลงโปรแกรมเพิ่ม",
+  "permissions": [
+    "scripting",
+    "tabs",
+    "storage",
+    "unlimitedStorage",
+    "downloads",
+    "downloads.open"
+  ],
+  "host_permissions": [
+    "https://flow.google.com/*",
+    "https://shopee.co.th/*",
+    "https://*.shopee.co.th/*",
+    "https://shp.ee/*",
+    "https://*.shp.ee/*",
+    "https://*.susercontent.com/*",
+    "https://flow-content.google/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://openrouter.ai/*",
+    "https://graph.facebook.com/*",
+    "https://rupload.facebook.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Flow2Face",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    },
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
