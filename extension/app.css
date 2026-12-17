@@ -286,7 +286,7 @@ table.history .url a { color: var(--primary); display: block; overflow: hidden; 
 
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 22px 0 10px; }
 .toolbar .grow { flex: 1; }
-#job-search { width: min(260px, 100%); border-radius: var(--pill); padding: 7px 14px; font-size: 14px; }
+#job-search, #metaai-job-search { width: min(260px, 100%); border-radius: var(--pill); padding: 7px 14px; font-size: 14px; }
 
 .jobs-card { background: var(--surface-1); border: 1px solid var(--outline-variant); border-radius: var(--radius-l); box-shadow: var(--shadow); }
 /* No overflow clipping on wide screens, so the ⋯ menu of the last rows is not cut off. */
@@ -311,7 +311,7 @@ table.jobs .col-steps .meta, table.jobs .col-steps .err { font-size: 12px; margi
 table.jobs .col-time { width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table.jobs .col-act { width: 196px; text-align: right; white-space: nowrap; }
 table.jobs .col-act > * { vertical-align: middle; }
-#jobs-empty { border: 0; border-radius: 0; box-shadow: none; }
+#jobs-empty, #metaai-jobs-empty { border: 0; border-radius: 0; box-shadow: none; }
 
 /* ⋯ menu */
 .menu { position: relative; display: inline-block; }
@@ -389,7 +389,7 @@ table.jobs .col-act > * { vertical-align: middle; }
 .tabs button[aria-selected="true"] .n { background: var(--primary-container); color: var(--on-primary-container); }
 
 /* reels page: rail (library + pages) · clips · timeline */
-.lib-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.lib-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 .lib-mid { min-width: 0; }
 .rail { position: sticky; top: 76px; background: var(--surface-1); border: 1px solid var(--outline-variant); border-radius: var(--radius-l); box-shadow: var(--shadow); padding: 8px; max-height: calc(100vh - 96px); overflow-y: auto; }
 .rail h3 { margin: 10px 10px 4px; font-size: 12px; font-weight: 700; color: var(--on-surface-variant); letter-spacing: .02em; }
@@ -578,7 +578,7 @@ table.jobs .col-act > * { vertical-align: middle; }
 .reels-bar .btn:disabled { opacity: .45; }
 
 @media (max-width: 1280px) {
-  .lib-layout { grid-template-columns: 220px minmax(0, 1fr); }
+  .lib-layout { grid-template-columns: minmax(0, 1fr); }
   .reels-side { grid-column: 1 / -1; position: static; }
 }
 @media (max-width: 860px) {

@@ -19,7 +19,7 @@ import * as store from "./store.js";
 import * as shopee from "./shopee.js";
 import * as flow from "./flow-rpc.js";
 import { runRpc, mintCaptcha, reloadFlow } from "./flow-tab.js";
-import { buildScenePrompt } from "./prompt.js";
+import { buildScenePrompt, buildSpitePrompt } from "./prompt.js";
 import { videoModel, DEFAULT_VIDEO_MODEL } from "./models.js";
 import * as reelsFolder from "./reels-folder.js";
 import * as gemini from "./gemini.js";
@@ -33,7 +33,7 @@ flow.configure({
   mintCaptcha: (action, projectId, signal) => mintCaptcha(action, projectId, signal),
 });
 
-const SUBMIT_ATTEMPTS = 3;
+const SUBMIT_ATTEMPTS = 10;
 const FAILED_CLIP_RESUBMITS = 2;
 
 let onChange = () => {};
@@ -46,6 +46,8 @@ export function setOnChange(fn) { onChange = fn; }
 let onReelSaved = async () => {};
 /** Called after a clip lands in the reels folder (the backend uses it for auto page assignment). */
 export function setOnReelSaved(fn) { onReelSaved = fn; }
+let onCaptionApiError = async () => "fallback";
+export function setOnCaptionApiError(fn) { onCaptionApiError = typeof fn === "function" ? fn : async () => "fallback"; }
 export function state() { return { draining, stopRequested, running: [...controllers.keys()] }; }
 
 function sleep(ms, signal) {
@@ -97,7 +99,7 @@ async function withRetry(label, job, signal, attempt, modelLabel = "") {
       if (i === SUBMIT_ATTEMPTS - 1) break;
       store.log(`${job.orderNumber} ${label}: ${error.message} — ลองใหม่ (${i + 1}/${SUBMIT_ATTEMPTS - 1})`, "warn");
       if (kind === "page") await reloadFlowTab(job.checkpoints?.projectId);
-      else await sleep(error.retryAfterMs > 0 ? error.retryAfterMs : 3000 * (i + 1), signal);
+      else await sleep(error.retryAfterMs > 0 ? error.retryAfterMs : Math.min(15_000, 3000 * (i + 1)), signal);
     }
   }
   throw lastError;
@@ -261,11 +263,45 @@ async function runJob(job, signal) {
     checkpoint(job, { imageMediaIds: ids });
   }
 
-  // prompts (resolved now so Settings edits apply to jobs that have not started a clip)
-  const templates = store.resolvedScenePrompts();
-  const prompts = job.prompts?.length === 2 ? job.prompts : templates.map((template) => buildScenePrompt(template, product, {
-    appendProductInfo: settings.appendProductInfo,
-  }));
+  const spite = buildSpitePrompt({
+    product,
+    direction: settings.direction,
+    videoModel: model.id,
+    videoSeconds: model.seconds,
+    extraPrompt: settings.extraPrompt,
+    textMode: settings.textMode,
+  });
+
+  // 3.5. generate reviewer photo from product image (unless disabled in Settings)
+  if (settings.generateReviewImage !== false && !job.checkpoints.reviewImageMediaIds?.length) {
+    step(job, "เจนรูปคนรีวิวสินค้า");
+    const customImg = typeof settings.imagePrompt === "string" && settings.imagePrompt.trim() ? settings.imagePrompt : null;
+    const imagePrompt = customImg
+      ? buildScenePrompt(customImg, product, { appendProductInfo: true })
+      : spite.imagePrompt;
+    const reviewId = await withRetry("เจนรูปคนรีวิว", job, signal, () => flow.generateReviewImage({
+      projectId,
+      prompt: imagePrompt,
+      referenceMediaId: job.checkpoints.imageMediaIds[0],
+      signal,
+    }));
+    checkpoint(job, { reviewImageMediaIds: [reviewId] });
+    store.log(`${job.orderNumber}: เจนรูปคนรีวิวสินค้าแล้ว (${reviewId})`);
+  }
+  const videoImageMediaIds = settings.generateReviewImage !== false && job.checkpoints.reviewImageMediaIds?.length
+    ? job.checkpoints.reviewImageMediaIds
+    : job.checkpoints.imageMediaIds;
+
+  // prompts (custom override from Prompts tab if saved, otherwise AI_Spite's buildSpitePrompt)
+  const spiteScenes = [spite.videoPrompt, spite.videoPromptPart2];
+  const prompts = job.prompts?.length === 2
+    ? job.prompts
+    : spiteScenes.map((spiteText, idx) => {
+        const custom = settings.scenePrompts?.[idx];
+        return typeof custom === "string" && custom.trim()
+          ? buildScenePrompt(custom, product, { appendProductInfo: true })
+          : spiteText;
+      });
   if (!job.prompts) store.updateJob(job.id, { prompts });
 
   if (job.videoModel !== model.id) {
@@ -277,7 +313,7 @@ async function runJob(job, signal) {
   const clip1 = await runClip({
     job, signal, index: 1, modelLabel: model.label,
     submit: () => flow.submitClip1({
-      projectId, prompt: prompts[0], imageMediaIds: job.checkpoints.imageMediaIds, model: model.clip1Model, signal,
+      projectId, prompt: prompts[0], imageMediaIds: videoImageMediaIds, model: model.clip1Model, signal,
     }),
   });
 
@@ -300,7 +336,7 @@ async function runJob(job, signal) {
         })
       : model.continuation === "r2v"
         ? flow.submitClip1({
-            projectId, prompt: prompts[1], imageMediaIds: job.checkpoints.imageMediaIds, model: model.clip2Model, signal,
+            projectId, prompt: prompts[1], imageMediaIds: videoImageMediaIds, model: model.clip2Model, signal,
           })
         : flow.submitClip2({ projectId, prompt: prompts[1], clip1MediaId: clip1.mediaId, seconds: model.seconds, signal })),
   });
@@ -319,32 +355,28 @@ async function runJob(job, signal) {
   const baseName = fileSafeName(product.title, job.orderNumber);
   const finalFile = `ShopFlowV1/${baseName}.mp4`;
   const videoBlob = base64ToBlob(base64, "video/mp4");
-  // With a Reels folder the clip is written there once (step 7). Downloading it as
-  // well put a second copy in the same folder when that folder is
-  // Downloads/ShopFlowV1, and the folder scan then imported the copy as a new clip.
-  const reelsDir = await reelsFolder.ensurePermission({ request: false }).catch(() => null);
   let finalDownload = null;
   let savedName = "";
   let savedReel = null;
+  const bridgeOnline = await reelsFolder.isBridgeOnline().catch(() => false);
   const downloadFinal = async () => {
     finalDownload = await downloadBlob(videoBlob, finalFile);
     // chrome.downloads adds " (1)" on a name clash: show the name actually used.
     const saved = await chrome.downloads.search({ id: finalDownload }).catch(() => []);
     savedName = String(saved?.[0]?.filename || "").split(/[\\/]/).pop();
   };
-  if (!reelsDir) await downloadFinal();
+  if (!bridgeOnline) await downloadFinal();
 
-  // 7. Save video + JSON to the Reels waiting folder (if configured & permitted)
+  // 7. Save video + JSON to the built-in clip library (Downloads/ShopFlowV1 + IndexedDB)
   try {
-    const dir = reelsDir;
-    if (dir) {
-      step(job, "สร้างแคปชั่นและส่งเข้าหน้ารอโพสต์");
+    step(job, "สร้างแคปชั่นและส่งเข้าคลังคลิป");
       const shopeeUrl = product.input_url || job.url;
       let caption = "";
       let captionSource = "fallback";
+      const aiOpts = gemini.captionAiOptions(settings);
       try {
         const res = await gemini.generateCaption({
-          ...gemini.captionAiOptions(settings),
+          ...aiOpts,
           promptTemplate: store.resolvedCaptionPrompt(),
           product,
           url: shopeeUrl,
@@ -354,8 +386,15 @@ async function runJob(job, signal) {
         captionSource = res.source;
       } catch (capErr) {
         if (signal?.aborted) throw capErr;
+        store.log(`${job.orderNumber}: API ไม่ตอบสนองหรือเงินหมด (${capErr.message})`, "warn");
+        const choice = aiOpts.apiKey
+          ? await onCaptionApiError({ jobId: job.id, orderNumber: job.orderNumber, error: capErr.message })
+          : "fallback";
+        if (choice !== "fallback") {
+          throw new Error(`API ไม่ตอบสนองหรือเงินหมด — ${capErr.message}`);
+        }
         caption = gemini.buildFallbackCaption(product, shopeeUrl);
-        store.log(`${job.orderNumber}: สร้างแคปชั่นด้วย AI ไม่สำเร็จ (${capErr.message}) — ใช้เทมเพลตสำรองแทน`, "warn");
+        store.log(`${job.orderNumber}: ใช้แคปชั่นแบบไม่ใช้ API (เทมเพลตสำรอง) แทนแล้ว`, "warn");
       }
       const imageFile = await reelsFolder.saveTempPic(baseName, product.image);
       savedReel = await reelsFolder.saveVideoAndJson({
@@ -364,6 +403,7 @@ async function runJob(job, signal) {
         meta: {
           id: job.id,
           orderNumber: job.orderNumber,
+          downloadId: finalDownload || null,
           source: "flow",
           fbPageId: job.targetPageId || "",
           fbPageName: job.targetPageName || "",
@@ -393,20 +433,17 @@ async function runJob(job, signal) {
         },
       });
       if (savedReel) {
-        store.log(`${job.orderNumber}: ส่งเข้าหน้ารอโพสต์แล้ว → ${savedReel.jsonFile}`);
+        if (!bridgeOnline) {
+          const jsonDlName = `ShopFlowV1/${(savedName || `${baseName}.mp4`).replace(/\.mp4$/i, "")}.json`;
+          await downloadBlob(new Blob([JSON.stringify(savedReel, null, 2)], { type: "application/json" }), jsonDlName).catch(() => {});
+        }
+        store.log(`${job.orderNumber}: ส่งเข้าคลังคลิปแล้ว → ${savedReel.jsonFile}`);
         await onReelSaved(savedReel).catch(() => {});
       }
-    } else {
-      const st = await reelsFolder.getFolderStatus().catch(() => ({ configured: false }));
-      if (st.configured) {
-        store.log(`${job.orderNumber}: ยังไม่ได้กด "อนุญาตเข้าถึงโฟลเดอร์" ในหน้ารอโพสต์ — ข้ามการสร้างไฟล์ .json`, "warn");
-      }
-    }
   } catch (reelErr) {
     if (signal?.aborted) throw reelErr;
-    store.log(`${job.orderNumber}: บันทึกเข้าหน้ารอโพสต์ไม่สำเร็จ — ${reelErr.message}`, "warn");
+    store.log(`${job.orderNumber}: บันทึกเข้าคลังคลิปไม่สำเร็จ — ${reelErr.message}`, "warn");
   }
-  // Never lose the clip: if it did not reach the Reels folder, download it instead.
   if (!finalDownload && !savedReel) await downloadFinal();
 
   // 8. Delete the temporary Flow project now that the final video is downloaded
@@ -420,7 +457,7 @@ async function runJob(job, signal) {
   }
 
   if (!finalDownload && savedReel) {
-    return { finalFile: `${reelsDir.name}/${savedReel.videoFile}`, files: {} };
+    return { finalFile: `Downloads/ShopFlowV1/${savedReel.videoFile}`, files: {} };
   }
   return {
     finalFile: `Downloads/ShopFlowV1/${savedName || finalFile.slice("ShopFlowV1/".length)}`,

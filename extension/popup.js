@@ -17,6 +17,21 @@ async function openApp() {
   }
 }
 
+async function openSidePanel(mode = "reels") {
+  try {
+    try { localStorage.setItem("vso-sp-tab", mode); } catch { /* ignore */ }
+    chrome.storage?.local?.set?.({ vsoSpTab: mode, vsoSpTabAt: Date.now() });
+    const win = await chrome.windows.getCurrent();
+    if (chrome.sidePanel?.open && win?.id) {
+      await chrome.sidePanel.open({ windowId: win.id });
+    } else {
+      await chrome.runtime.sendMessage({ type: "open-sidepanel", windowId: win?.id });
+    }
+  } finally {
+    window.close();
+  }
+}
+
 function showLogin(message = "") {
   $("[data-session]").hidden = true;
   form.hidden = false;
@@ -52,6 +67,9 @@ form.addEventListener("submit", async (event) => {
 });
 
 $("[data-open-app]").addEventListener("click", openApp);
+document.querySelectorAll("[data-open-sidepanel]").forEach((btn) => {
+  btn.addEventListener("click", () => openSidePanel(btn.dataset.openSidepanel || "reels"));
+});
 $("[data-logout]").addEventListener("click", async () => {
   await logout();
   // an open app page locks itself when the login is gone

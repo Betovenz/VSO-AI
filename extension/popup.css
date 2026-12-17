@@ -35,7 +35,11 @@ body {
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.filled { background: var(--primary); color: var(--on-primary); }
 .btn.filled:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.btn.tonal { background: var(--primary-container); color: var(--on-primary-container); }
+.btn.tonal:hover:not(:disabled) { filter: brightness(0.96); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .btn.block { width: 100%; padding: 12px 18px; font-size: 15px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions .span2 { grid-column: 1 / -1; }
 
 .flow { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
 .flow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--outline); }

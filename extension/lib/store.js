@@ -2,8 +2,17 @@
 // unlimitedStorage permission). Same API as the old server/store.mjs, so the
 // runner did not change shape. Call `await init()` once before using it.
 
-import { DEFAULT_SCENE_PROMPTS, DEFAULT_CAPTION_PROMPT } from "./default-prompts.js";
+import { DEFAULT_SCENE_PROMPTS, DEFAULT_CAPTION_PROMPT, DEFAULT_IMAGE_PROMPT } from "./default-prompts.js";
 import { VIDEO_MODELS, DEFAULT_VIDEO_MODEL } from "./models.js";
+import {
+  CUSTOM_PREFIX,
+  DEFAULT_TEXT_MODE,
+  DIR_BLANK,
+  DIRECTION_FIELDS,
+  MAX_CUSTOM_DIRECTION_LEN,
+  STYLE_OPTIONS,
+  isCustomValue,
+} from "./catalog.js";
 
 const KEY = "vso";
 const MAX_LOG = 500;
@@ -24,7 +33,17 @@ function defaultSettings() {
     concurrency: 1,
     // Per-scene prompts. `null` = use the default from default-prompts.js.
     scenePrompts: [null, null],
+    imagePrompt: null,
+    generateReviewImage: true,
     appendProductInfo: true,
+    useSpitePrompt: true,
+    direction: { ...DIR_BLANK },
+    textMode: DEFAULT_TEXT_MODE,
+    extraPrompt: "",
+    metaAiPlanPrompt: "",
+    metaAiScene1Prompt: "",
+    metaAiScene2Prompt: "",
+    metaAiConcurrency: 2,
     videoModel: DEFAULT_VIDEO_MODEL,
     captionProvider: "gemini",
     geminiApiKey: "",
@@ -121,6 +140,30 @@ export function resolvedCaptionPrompt() {
   return typeof value === "string" && value.trim() ? value : DEFAULT_CAPTION_PROMPT;
 }
 
+export function resolvedImagePrompt() {
+  const value = settings().imagePrompt;
+  return typeof value === "string" && value.trim() ? value : DEFAULT_IMAGE_PROMPT;
+}
+
+function sanitizeDirection(raw, base = DIR_BLANK) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  for (const [field] of DIRECTION_FIELDS) {
+    const val = src[field] !== undefined ? String(src[field] || "").trim() : (base[field] || "");
+    if (!val) {
+      out[field] = "";
+    } else if (isCustomValue(val)) {
+      const text = val.slice(CUSTOM_PREFIX.length).trim().slice(0, MAX_CUSTOM_DIRECTION_LEN);
+      out[field] = text ? `${CUSTOM_PREFIX}${text}` : "";
+    } else if ((STYLE_OPTIONS[field] || []).some(([key]) => key === val)) {
+      out[field] = val;
+    } else {
+      out[field] = "";
+    }
+  }
+  return out;
+}
+
 export function updateSettings(patch = {}) {
   const current = settings();
   const next = { ...current };
@@ -128,6 +171,38 @@ export function updateSettings(patch = {}) {
     next.concurrency = Math.max(1, Math.min(MAX_CONCURRENCY, Math.round(Number(patch.concurrency)) || 1));
   }
   if (patch.appendProductInfo !== undefined) next.appendProductInfo = Boolean(patch.appendProductInfo);
+  if (patch.generateReviewImage !== undefined) next.generateReviewImage = Boolean(patch.generateReviewImage);
+  if (patch.useSpitePrompt !== undefined) next.useSpitePrompt = Boolean(patch.useSpitePrompt);
+  if (patch.direction && typeof patch.direction === "object") {
+    next.direction = sanitizeDirection(patch.direction, current.direction || DIR_BLANK);
+  }
+  if (patch.textMode !== undefined) {
+    next.textMode = patch.textMode === "noText" ? "noText" : DEFAULT_TEXT_MODE;
+  }
+  if (patch.extraPrompt !== undefined) {
+    next.extraPrompt = String(patch.extraPrompt || "").trim();
+  }
+  if (patch.metaAiPlanPrompt !== undefined) {
+    next.metaAiPlanPrompt = String(patch.metaAiPlanPrompt || "").trim();
+  }
+  if (patch.metaAiScene1Prompt !== undefined) {
+    next.metaAiScene1Prompt = String(patch.metaAiScene1Prompt || "").trim();
+  }
+  if (patch.metaAiScene2Prompt !== undefined) {
+    next.metaAiScene2Prompt = String(patch.metaAiScene2Prompt || "").trim();
+  }
+  if (patch.metaAiConcurrency !== undefined) {
+    const n = Number(patch.metaAiConcurrency);
+    if (Number.isFinite(n)) next.metaAiConcurrency = Math.min(10, Math.max(1, Math.round(n)));
+  }
+  if (patch.imagePrompt !== undefined) {
+    if (patch.imagePrompt === null) {
+      next.imagePrompt = null;
+    } else {
+      const text = String(patch.imagePrompt).slice(0, 20_000);
+      next.imagePrompt = text.trim() && text.trim() !== DEFAULT_IMAGE_PROMPT.trim() ? text : null;
+    }
+  }
   if (patch.videoModel !== undefined && VIDEO_MODELS.some((m) => m.id === patch.videoModel)) next.videoModel = patch.videoModel;
   if (patch.geminiApiKey !== undefined) next.geminiApiKey = String(patch.geminiApiKey || "").trim().slice(0, 500);
   if (patch.geminiModel !== undefined) next.geminiModel = String(patch.geminiModel || "").trim().slice(0, 100) || "gemini-2.5-flash";
@@ -214,6 +289,18 @@ export function publicSettings() {
   return {
     concurrency: s.concurrency,
     appendProductInfo: s.appendProductInfo,
+    generateReviewImage: s.generateReviewImage !== false,
+    useSpitePrompt: s.useSpitePrompt !== false,
+    direction: sanitizeDirection(s.direction),
+    textMode: s.textMode === "noText" ? "noText" : DEFAULT_TEXT_MODE,
+    extraPrompt: s.extraPrompt || "",
+    metaAiPlanPrompt: s.metaAiPlanPrompt || "",
+    metaAiScene1Prompt: s.metaAiScene1Prompt || "",
+    metaAiScene2Prompt: s.metaAiScene2Prompt || "",
+    metaAiConcurrency: Math.min(10, Math.max(1, Number(s.metaAiConcurrency) || 2)),
+    imagePrompt: resolvedImagePrompt(),
+    imagePromptIsDefault: !(typeof s.imagePrompt === "string" && s.imagePrompt.trim()),
+    defaultImagePrompt: DEFAULT_IMAGE_PROMPT,
     videoModel: s.videoModel,
     videoModels: VIDEO_MODELS.map(({ id, label, seconds, note }) => ({ id, label, seconds, note })),
     scenePrompts: resolvedScenePrompts(),
@@ -329,6 +416,16 @@ export function exportSettings() {
     settings: {
       concurrency: s.concurrency,
       appendProductInfo: s.appendProductInfo,
+      generateReviewImage: s.generateReviewImage !== false,
+      useSpitePrompt: s.useSpitePrompt !== false,
+      direction: sanitizeDirection(s.direction),
+      textMode: s.textMode === "noText" ? "noText" : DEFAULT_TEXT_MODE,
+      extraPrompt: s.extraPrompt || "",
+      metaAiPlanPrompt: s.metaAiPlanPrompt || "",
+      metaAiScene1Prompt: s.metaAiScene1Prompt || "",
+      metaAiScene2Prompt: s.metaAiScene2Prompt || "",
+      metaAiConcurrency: s.metaAiConcurrency || 2,
+      imagePrompt: s.imagePrompt ?? null,
       videoModel: s.videoModel,
       scenePrompts: [...(s.scenePrompts || [null, null])],
       captionProvider: s.captionProvider || "gemini",
@@ -354,6 +451,16 @@ function applyFileSettings(s = {}) {
   updateSettings({
     concurrency: s.concurrency ?? db.settings.concurrency,
     appendProductInfo: s.appendProductInfo ?? db.settings.appendProductInfo,
+    generateReviewImage: s.generateReviewImage,
+    useSpitePrompt: s.useSpitePrompt,
+    direction: s.direction,
+    textMode: s.textMode,
+    extraPrompt: s.extraPrompt,
+    metaAiPlanPrompt: s.metaAiPlanPrompt,
+    metaAiScene1Prompt: s.metaAiScene1Prompt,
+    metaAiScene2Prompt: s.metaAiScene2Prompt,
+    metaAiConcurrency: s.metaAiConcurrency,
+    imagePrompt: s.imagePrompt,
     videoModel: s.videoModel,
     scenePrompts: Array.isArray(s.scenePrompts) ? { 0: s.scenePrompts[0] ?? null, 1: s.scenePrompts[1] ?? null } : undefined,
     captionProvider: s.captionProvider,

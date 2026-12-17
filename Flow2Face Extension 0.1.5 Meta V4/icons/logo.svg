@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Flow2Face">
+  <defs>
+    <linearGradient id="f2f-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6b35"/>
+      <stop offset="0.52" stop-color="#8b46ff"/>
+      <stop offset="1" stop-color="#1877f2"/>
+    </linearGradient>
+    <linearGradient id="f2f-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#f2f-bg)"/>
+  <rect x="4" y="4" width="120" height="60" rx="26" fill="url(#f2f-shine)"/>
+  <!-- Reel clapper / frame -->
+  <rect x="22" y="28" width="84" height="72" rx="18" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="5"/>
+  <!-- Play / Flow triangle -->
+  <path d="M51 47v34l30-17z" fill="#ffffff"/>
+  <!-- Flow wave + Facebook-style spark -->
+  <path d="M24 38c14-9 28 9 42 0s28-9 38 0" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-opacity="0.7"/>
+  <circle cx="98" cy="24" r="9" fill="#1877f2" stroke="#ffffff" stroke-width="3"/>
+  <path d="M99.8 29v-4.5h1.6l.3-1.9h-1.9v-1.1c0-.6.2-.9 1-.9h1v-1.7c-.2 0-.8-.1-1.5-.1-1.5 0-2.5.9-2.5 2.6v1.2h-1.6v1.9h1.6V29h2z" fill="#ffffff"/>
+</svg>

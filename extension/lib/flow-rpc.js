@@ -26,7 +26,8 @@ function bytesToBase64(buffer) {
   return btoa(binary);
 }
 
-export const CAPTCHA = { UPLOAD: "UPLOAD_IMAGE", VIDEO: "VIDEO_GENERATION" };
+export const CAPTCHA = { UPLOAD: "UPLOAD_IMAGE", IMAGE: "IMAGE_GENERATION", VIDEO: "VIDEO_GENERATION" };
+export const IMAGE_MODEL = "BELUGA";
 export const CLIP1_MODEL = "abra_r2v_10s";
 export const CLIP2_MODEL = "abra_edit";
 export const CLIP_SECONDS = 10;
@@ -122,6 +123,57 @@ export async function uploadImage(projectId, imageUrl, signal) {
   const captcha = await deps.mintCaptcha(CAPTCHA.UPLOAD, projectId, signal);
   const payload = buildUpload({ projectId, captcha, base64, mimeType, fileName: `product.${mimeType.split("/")[1].replace("jpeg", "jpg")}` });
   return parseUpload(await rpc("maseQ", payload, { sourcePath: projectPath(projectId), signal, timeoutMs: 180_000 }));
+}
+
+// ------------------------------------------------------------------ generate reviewer photo (ogiZ0b)
+export function buildGenerateImage({
+  projectId,
+  captcha,
+  prompt,
+  referenceMediaId,
+  seed = Math.floor(Math.random() * 2_147_483_647),
+  batchId = uuid(),
+}) {
+  const ctx = toolContext(projectId, captcha);
+  return [
+    null,
+    [
+      [
+        null,
+        null,
+        [[referenceMediaId, null, null, null, 1]],
+        seed,
+        2,
+        IMAGE_MODEL,
+        null,
+        ctx,
+        [[[prompt]]],
+        null,
+        null,
+        null,
+        uuid(),
+        uuid(),
+        4,
+      ],
+    ],
+    1,
+    ctx,
+    [batchId],
+  ];
+}
+
+export function parseGenerateImage(result) {
+  const mediaId = typeof result?.[0]?.[0]?.[0] === "string" ? result[0][0][0] : "";
+  if (!mediaId) throw new Error(`Flow ไม่คืน mediaId ของรูปที่เจน — ${JSON.stringify(result).slice(0, 300)}`);
+  return mediaId;
+}
+
+export async function generateReviewImage({ projectId, prompt, referenceMediaId, signal }) {
+  const captcha = await deps.mintCaptcha(CAPTCHA.IMAGE, projectId, signal);
+  const result = await rpc("ogiZ0b", buildGenerateImage({ projectId, captcha, prompt, referenceMediaId }), {
+    sourcePath: projectPath(projectId), signal, timeoutMs: 180_000,
+  });
+  return parseGenerateImage(result);
 }
 
 // ------------------------------------------------------------------ clips
@@ -312,10 +364,25 @@ export function buildConcat(mediaIds, seconds = CLIP_SECONDS) {
 export function parseConcatStatus(result) {
   if (!Array.isArray(result)) return { done: false };
   const code = Number(result[0]);
-  const inline = findString(result, (s) => s.length > 1000 && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200)));
-  if (inline) return { done: true, base64: inline };
-  if (code === 0 || code === 1 || code === 2 || !Number.isFinite(code)) return { done: false, code };
+  const inline = findString(result, (s) => s.length > 1000 && /^[A-Za-z0-9+/=\s]+$/.test(s.slice(0, 200)));
+  if (inline) return { done: true, base64: inline.replace(/\s+/g, "") };
+  const url = findString(result, (s) => /^https:\/\/[^\s]+/i.test(s));
+  if (url) return { done: true, url };
+  const mediaId = findString(result, (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s));
+  if (mediaId) return { done: true, mediaId };
+  if (code === 0 || code === 1 || code === 2 || code === 4 || !Number.isFinite(code)) return { done: false, code };
   throw new Error(`Flow ต่อคลิปไม่สำเร็จ (code ${code}) — ${JSON.stringify(result).slice(0, 300)}`);
+}
+
+async function fetchUrlAsBase64(url, signal) {
+  const resp = await deps.fetchImpl(url, { signal });
+  if (!resp.ok) throw new Error(`ดาวน์โหลดวิดีโอที่ต่อเสร็จไม่สำเร็จ (${resp.status})`);
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) {
+    bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
 }
 
 /** "Add clip" both clips and return the joined MP4 as base64.
@@ -344,7 +411,14 @@ export async function joinClips({ projectId, workflowIds, fallbackMediaIds, scen
   while (Date.now() < deadline) {
     await sleep(3000, signal);
     const state = parseConcatStatus(await rpc("IxdSwd", [[[jobName]]], { sourcePath, signal, timeoutMs: 300_000 }));
-    if (state.done) return state.base64;
+    if (state.base64) return state.base64;
+    if (state.url) return fetchUrlAsBase64(state.url, signal);
+    if (state.mediaId) {
+      const detail = await rpc("as29s", [state.mediaId], { sourcePath, signal });
+      const resolvedUrl = findString(detail, (s) => /^https:\/\/[^\s]+/i.test(s));
+      if (!resolvedUrl) throw new Error(`ไม่พบลิงก์วิดีโอของคลิปที่ต่อเสร็จ (${state.mediaId})`);
+      return fetchUrlAsBase64(resolvedUrl, signal);
+    }
   }
   throw new Error("รอผลการต่อคลิปนานเกินกำหนด");
 }

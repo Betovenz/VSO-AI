@@ -3,8 +3,32 @@
 // written with textContent / properties, never innerHTML.
 
 import * as backend from "./lib/backend.js";
+import * as reelsFolder from "./lib/reels-folder.js";
 import { readVideoFile, readTempPicFile } from "./lib/reels-folder.js";
 import { checkLicense, login as licenseLogin, onLicenseChange } from "./lib/license.js";
+import { buildSpitePrompt } from "./lib/prompt.js";
+import { convertAffiliateLinks } from "./lib/shopee-affiliate.js";
+import {
+  findMetaAiTab,
+  openMetaAiTab,
+  generateMetaAiVideo,
+  DEFAULT_META_AI_PLAN_PROMPT,
+  DEFAULT_META_AI_SCENE1_PROMPT,
+  DEFAULT_META_AI_SCENE2_PROMPT,
+} from "./lib/meta-ai.js";
+import { splitShopeeLinks, fetchShopeeProductInfo } from "./lib/shopee.js";
+import * as gemini from "./lib/gemini.js";
+import * as store from "./lib/store.js";
+import {
+  CUSTOM_PREFIX,
+  DEFAULT_TEXT_MODE,
+  DIRECTION_FIELDS,
+  MAX_CUSTOM_DIRECTION_LEN,
+  TEXT_MODES,
+  customValueText,
+  directionOptions,
+  isCustomValue,
+} from "./lib/catalog.js";
 
 // ------------------------------------------------------------------ license gate
 // Nothing below runs (no queue, no Flow, no posting) until a serial is logged in.
@@ -117,8 +141,12 @@ function showView(name) {
     else item.removeAttribute("aria-current");
   });
   document.querySelectorAll(".view").forEach((view) => { view.hidden = view.id !== `view-${name}`; });
+  const isMeta = name === "metaai";
+  if ($("flow-status-bar")) $("flow-status-bar").hidden = isMeta;
+  if ($("metaai-status-bar")) $("metaai-status-bar").hidden = !isMeta;
   try { localStorage.setItem("vso-view", name); } catch { /* storage unavailable */ }
   if (name === "reels") void loadReels(false, true);
+  if (isMeta) void refreshMetaAiStatus();
 }
 document.querySelectorAll(".nav-item").forEach((item) => item.addEventListener("click", () => showView(item.dataset.view)));
 try { showView(localStorage.getItem("vso-view") || "create"); } catch { showView("create"); }
@@ -140,9 +168,38 @@ try { $("auto-start").checked = localStorage.getItem("vso-auto-start") === "1"; 
 $("auto-start").addEventListener("change", () => {
   try { localStorage.setItem("vso-auto-start", $("auto-start").checked ? "1" : "0"); } catch { /* storage unavailable */ }
 });
+$("btn-convert-affiliate")?.addEventListener("click", async () => {
+  const box = $("links");
+  const btn = $("btn-convert-affiliate");
+  const raw = String(box.value || "");
+  const found = [...new Set((raw.match(/https?:\/\/[^\s"'<>]+/g) || []).filter((u) => /shopee\.co\.th|shp\.ee/.test(u)))];
+  if (!found.length) {
+    snack("กรุณาวางลิงก์ Shopee ก่อน");
+    return;
+  }
+  const origLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "กำลังแปลง…";
+  try {
+    const shortLinks = await convertAffiliateLinks(found);
+    let updated = raw;
+    found.forEach((orig, idx) => {
+      if (shortLinks[idx]) updated = updated.split(orig).join(shortLinks[idx]);
+    });
+    box.value = updated;
+    countLinks();
+    snack(`แปลงเป็นลิงก์ Affiliate แล้ว ${shortLinks.length} ลิงก์`);
+  } catch (err) {
+    snack(err?.message || "แปลงลิงก์ไม่สำเร็จ");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origLabel;
+  }
+});
+
 $("add-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  act($("btn-add"), "/api/jobs", { text: $("links").value, targetPageId: $("job-target-page").value }, async (out) => {
+  act($("btn-add"), "/api/jobs", { text: $("links").value, targetPageId: "" }, async (out) => {
     $("links").value = "";
     countLinks();
     if ($("auto-start").checked && out.ids?.length) {
@@ -152,6 +209,19 @@ $("add-form").addEventListener("submit", (event) => {
       snack(`เพิ่ม ${out.added} งานแล้ว — กำลังดึงรายละเอียดสินค้า`);
     }
   });
+});
+
+$("btn-open-sidepanel-reels")?.addEventListener("click", async () => {
+  try {
+    const win = await chrome.windows.getCurrent();
+    if (chrome.sidePanel?.open && win?.id) {
+      await chrome.sidePanel.open({ windowId: win.id });
+    } else {
+      await chrome.runtime.sendMessage({ type: "open-sidepanel", windowId: win?.id });
+    }
+  } catch (err) {
+    snack(err?.message || "เปิด Slide-bar ไม่ได้");
+  }
 });
 
 // ------------------------------------------------------------------ queue controls
@@ -457,13 +527,96 @@ function renderJobs() {
 
 // ------------------------------------------------------------------ settings
 let settingsLoaded = false;
+function renderDirectionFields(direction = {}) {
+  const box = $("direction-fields");
+  if (!box) return;
+  box.replaceChildren(...DIRECTION_FIELDS.map(([field, label]) => {
+    const saved = String(direction?.[field] || "");
+    const custom = isCustomValue(saved);
+    const select = el("select", { id: `dir-${field}`, "data-dir-field": field });
+    select.replaceChildren(...directionOptions(field).map(([val, text]) => el("option", { value: val, textContent: text })));
+    select.value = custom ? "__custom__" : (directionOptions(field).some(([v]) => v === saved) ? saved : "");
+    const input = el("input", {
+      type: "text",
+      id: `dir-custom-${field}`,
+      "data-dir-custom": field,
+      maxlength: String(MAX_CUSTOM_DIRECTION_LEN),
+      placeholder: `กำหนด ${label} เอง...`,
+      value: custom ? customValueText(saved) : "",
+      hidden: !custom,
+    });
+    select.addEventListener("change", () => {
+      const isCust = select.value === "__custom__";
+      input.hidden = !isCust;
+      if (isCust) input.focus();
+      refreshSpitePromptPreview();
+    });
+    input.addEventListener("input", refreshSpitePromptPreview);
+    return el("div", { class: "text-field", style: "margin:0;max-width:none;" }, [
+      el("label", { for: `dir-${field}`, textContent: label }),
+      select,
+      input,
+    ]);
+  }));
+}
+
+function refreshSpitePromptPreview() {
+  if (!snapshot?.settings) return;
+  if (!imagePromptDirty) $("image-prompt-box")?.replaceChildren();
+  if (!promptsDirty.some(Boolean)) $("prompts")?.replaceChildren();
+  renderPrompts(snapshot.settings);
+}
+
+$("text-mode")?.addEventListener("change", refreshSpitePromptPreview);
+$("extra-prompt")?.addEventListener("input", refreshSpitePromptPreview);
+
+function collectDirection() {
+  const out = {};
+  for (const [field] of DIRECTION_FIELDS) {
+    const select = $(`dir-${field}`);
+    const input = $(`dir-custom-${field}`);
+    if (!select) continue;
+    if (select.value === "__custom__") {
+      const text = String(input?.value || "").trim().slice(0, MAX_CUSTOM_DIRECTION_LEN);
+      out[field] = text ? `${CUSTOM_PREFIX}${text}` : "";
+    } else {
+      out[field] = select.value || "";
+    }
+  }
+  return out;
+}
+
+function syncSpiteBox() {
+  const box = $("spite-direction-box");
+  if (box) box.hidden = false;
+}
+
 function renderSettings() {
   const s = snapshot?.settings;
   if (!s) return;
   if (!settingsLoaded) {
     $("concurrency").value = s.concurrency;
     $("concurrency").max = s.maxConcurrency;
+    if ($("metaai-concurrency")) {
+      $("metaai-concurrency").value = Math.min(10, Math.max(1, Number(s.metaAiConcurrency) || 2));
+    }
+    if ($("metaai-plan-prompt") && document.activeElement !== $("metaai-plan-prompt")) {
+      $("metaai-plan-prompt").value = s.metaAiPlanPrompt || DEFAULT_META_AI_PLAN_PROMPT;
+    }
+    if ($("metaai-scene1-prompt") && document.activeElement !== $("metaai-scene1-prompt")) {
+      $("metaai-scene1-prompt").value = s.metaAiScene1Prompt || DEFAULT_META_AI_SCENE1_PROMPT;
+    }
+    if ($("metaai-scene2-prompt") && document.activeElement !== $("metaai-scene2-prompt")) {
+      $("metaai-scene2-prompt").value = s.metaAiScene2Prompt || DEFAULT_META_AI_SCENE2_PROMPT;
+    }
     $("append-info").checked = s.appendProductInfo;
+    $("generate-review-image").checked = s.generateReviewImage !== false;
+    if ($("use-spite-prompt")) $("use-spite-prompt").checked = true;
+    syncSpiteBox();
+    $("text-mode").replaceChildren(...TEXT_MODES.map((m) => el("option", { value: m.id, textContent: m.label })));
+    $("text-mode").value = s.textMode === "noText" ? "noText" : DEFAULT_TEXT_MODE;
+    renderDirectionFields(s.direction || {});
+    $("extra-prompt").value = s.extraPrompt || "";
     $("video-model").replaceChildren(...s.videoModels.map((m) => el("option", { value: m.id, textContent: m.label })));
     $("video-model").value = s.videoModel;
     showModelNote();
@@ -632,13 +785,63 @@ function showModelNote() {
 }
 $("video-model").addEventListener("change", showModelNote);
 
+function spitePreviewForSettings(s) {
+  const useLive = settingsLoaded && $("text-mode") && $("extra-prompt");
+  const videoModelId = useLive && $("video-model")?.value ? $("video-model").value : s.videoModel;
+  const sec = s.videoModels?.find((m) => m.id === videoModelId)?.seconds || 8;
+  return buildSpitePrompt({
+    product: { name: "{{ชื่อสินค้า}}" },
+    direction: useLive ? collectDirection() : (s.direction || {}),
+    videoModel: videoModelId,
+    videoSeconds: sec,
+    extraPrompt: useLive ? $("extra-prompt").value : (s.extraPrompt || ""),
+    textMode: useLive ? ($("text-mode").value || DEFAULT_TEXT_MODE) : (s.textMode || DEFAULT_TEXT_MODE),
+  });
+}
+
+let imagePromptDirty = false;
+function renderImagePrompt(s) {
+  const box = $("image-prompt-box");
+  if (!box) return;
+  if (box.childElementCount && (imagePromptDirty || document.activeElement?.closest?.("#image-prompt-box"))) return;
+  const preview = spitePreviewForSettings(s);
+  const displayValue = s.imagePromptIsDefault ? preview.imagePrompt : (s.imagePrompt || "");
+  const tag = el("span", { class: "tag", textContent: s.imagePromptIsDefault ? "AI_Spite (อัตโนมัติ)" : "แก้ไขแล้ว" });
+  const area = el("textarea", { id: "prompt-image", rows: 8, value: displayValue, spellcheck: false });
+  area.addEventListener("input", () => { imagePromptDirty = true; tag.textContent = "ยังไม่ได้บันทึก"; tag.className = "tag dirty"; });
+  const save = el("button", { type: "button", class: "btn filled sm", textContent: "บันทึกรูปคนรีวิว" });
+  save.addEventListener("click", () => act(save, "/api/settings", { imagePrompt: area.value }, () => {
+    imagePromptDirty = false;
+    snack("บันทึก prompt เจนรูปคนรีวิวแล้ว");
+  }));
+  const reset = el("button", { type: "button", class: "btn outlined sm", textContent: "คืนค่าเริ่มต้น" });
+  reset.addEventListener("click", () => {
+    if (!confirm("คืนค่า prompt เจนรูปคนรีวิวเป็นค่าเริ่มต้น (AI_Spite)?")) return;
+    imagePromptDirty = false;
+    act(reset, "/api/settings", { imagePrompt: null }, () => {
+      box.replaceChildren();
+      snack("คืนค่า prompt เจนรูปคนรีวิวแล้ว");
+    });
+  });
+  box.replaceChildren(el("div", { class: "prompt-block" }, [
+    el("div", { class: "row space" }, [el("label", { htmlFor: "prompt-image" }, el("h3", { textContent: "ขั้นเตรียมภาพ · เจนรูปคนรีวิวสินค้า (BELUGA)" })), tag]),
+    area,
+    el("div", { class: "row" }, [save, reset]),
+  ]));
+}
+
 function renderPrompts(s) {
+  renderImagePrompt(s);
   const box = $("prompts");
   if (box.childElementCount && (promptsDirty.some(Boolean) || document.activeElement?.closest?.("#prompts"))) return;
+  const preview = spitePreviewForSettings(s);
+  const spiteScenes = [preview.videoPrompt, preview.videoPromptPart2];
   box.replaceChildren(...s.scenePrompts.map((text, index) => {
     const id = `prompt-${index}`;
-    const tag = el("span", { class: "tag", textContent: s.scenePromptIsDefault[index] ? "ค่าเริ่มต้น" : "แก้ไขแล้ว" });
-    const area = el("textarea", { id, rows: 14, value: text, spellcheck: false });
+    const isDef = s.scenePromptIsDefault[index];
+    const displayValue = isDef ? spiteScenes[index] : text;
+    const tag = el("span", { class: "tag", textContent: isDef ? "AI_Spite (อัตโนมัติ)" : "แก้ไขแล้ว" });
+    const area = el("textarea", { id, rows: 14, value: displayValue, spellcheck: false });
     area.addEventListener("input", () => { promptsDirty[index] = true; tag.textContent = "ยังไม่ได้บันทึก"; tag.className = "tag dirty"; });
     const save = el("button", { type: "button", class: "btn filled sm", textContent: "บันทึกฉากนี้" });
     save.addEventListener("click", () => act(save, "/api/settings", { scenePrompts: { [index]: area.value } }, () => {
@@ -647,12 +850,15 @@ function renderPrompts(s) {
     }));
     const reset = el("button", { type: "button", class: "btn outlined sm", textContent: "คืนค่าเริ่มต้น" });
     reset.addEventListener("click", () => {
-      if (!confirm(`คืนค่า prompt ฉาก ${index + 1} เป็นค่าเริ่มต้น?`)) return;
+      if (!confirm(`คืนค่า prompt ฉาก ${index + 1} เป็นค่าเริ่มต้น (AI_Spite)?`)) return;
       promptsDirty[index] = false;
-      act(reset, "/api/settings", { scenePrompts: { [index]: null } }, () => snack(`คืนค่า prompt ฉาก ${index + 1} แล้ว`));
+      act(reset, "/api/settings", { scenePrompts: { [index]: null } }, () => {
+        box.replaceChildren();
+        snack(`คืนค่า prompt ฉาก ${index + 1} แล้ว`);
+      });
     });
     return el("div", { class: "prompt-block" }, [
-      el("div", { class: "row space" }, [el("label", { htmlFor: id }, el("h3", { textContent: `ฉาก ${index + 1} · คลิป ${index + 1} (${s.videoModels.find((m) => m.id === s.videoModel)?.seconds || 10} วิ)` })), tag]),
+      el("div", { class: "row space" }, [el("label", { htmlFor: id }, el("h3", { textContent: `ฉาก ${index + 1} · คลิป ${index + 1} (${s.videoModels.find((m) => m.id === s.videoModel)?.seconds || 8} วิ)` })), tag]),
       area,
       el("div", { class: "row" }, [save, reset]),
     ]);
@@ -664,9 +870,15 @@ $("run-form").addEventListener("submit", (event) => {
   act($("btn-save-run"), "/api/settings", {
     concurrency: Number($("concurrency").value),
     appendProductInfo: $("append-info").checked,
+    generateReviewImage: $("generate-review-image").checked,
+    useSpitePrompt: true,
+    textMode: $("text-mode").value,
+    direction: collectDirection(),
+    extraPrompt: $("extra-prompt").value,
     videoModel: $("video-model").value,
   }, () => {
     settingsLoaded = false;
+    $("image-prompt-box")?.replaceChildren();
     $("prompts").replaceChildren(); // prompt headings show the model's clip length
     renderSettings();
     snack("บันทึกการตั้งค่าแล้ว");
@@ -743,8 +955,9 @@ $("gemini-form").addEventListener("submit", (event) => {
     ...captionFormValues(),
     captionPrompt: $("caption-prompt").value,
   }, (s) => {
-    $("caption-prompt-tag").textContent = s.captionPromptIsDefault ? "ค่าเริ่มต้น" : "แก้ไขแล้ว";
-    $("caption-prompt-tag").className = "tag";
+    settingsLoaded = false;
+    if (snapshot) snapshot.settings = s;
+    renderSettings();
     snack(`บันทึกแล้ว — คิดแคปชั่นด้วย ${PROVIDER_LABEL[s.captionProvider] || "AI"}`);
   });
 });
@@ -760,7 +973,7 @@ $("btn-test-caption").addEventListener("click", (event) => {
     .then((out) => { box.textContent = `✓ ${PROVIDER_LABEL[out.source] || out.source} · ${out.model}\n\n${out.caption}`; })
     .catch((error) => {
       box.className = "caption-test bad";
-      box.textContent = `ทดสอบไม่สำเร็จ — ${error.message}\nตรวจ API Key และชื่อโมเดลอีกครั้ง`;
+      box.textContent = `⚠️ API ไม่ตอบสนองหรือเงินหมด — ${error.message}\nตรวจ API Key, ยอดเงิน/โควตา และชื่อโมเดลอีกครั้ง`;
     })
     .finally(() => { button.disabled = false; });
 });
@@ -821,7 +1034,7 @@ $("btn-test-fb").addEventListener("click", () => {
 });
 
 // ------------------------------------------------------------------ settings sidebar
-const SETTINGS_SECTIONS = ["run", "ai", "folder", "prompts", "backup", "log"];
+const SETTINGS_SECTIONS = ["run", "ai", "folder", "prompts", "metaai-prompt", "backup", "log"];
 
 function showSettingsSection(key) {
   const sec = SETTINGS_SECTIONS.includes(key) ? key : "run";
@@ -862,6 +1075,9 @@ function renderSettingsStatus() {
   void fbLabel;
   const edited = (s.scenePromptIsDefault || []).filter((d) => !d).length;
   setSettingsStatus("prompts", "", edited ? `แก้ไขแล้ว ${edited} ฉาก` : "ค่าเริ่มต้น");
+  const metaCustom = Boolean(s.metaAiPlanPrompt || s.metaAiScene1Prompt || s.metaAiScene2Prompt);
+  const metaSlots = Math.min(10, Math.max(1, Number(s.metaAiConcurrency) || 2));
+  setSettingsStatus("metaai-prompt", metaCustom ? "ok" : "", `${metaSlots} ช่อง · ${metaCustom ? "แก้ไข Prompt แล้ว" : "ค่าเริ่มต้น"}`);
 }
 
 // The folder pill follows the folder text, which several places update.
@@ -1067,11 +1283,14 @@ function clearReelThumbUrls() {
 
 function closeReelPreview() {
   const video = $("reels-preview-video");
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ""; }
-  $("reels-preview-box").hidden = true;
+  const dlg = $("reels-video-dialog");
+  if (dlg?.open) dlg.close();
 }
 
 async function openReelPreview(item) {
@@ -1081,13 +1300,21 @@ async function openReelPreview(item) {
     previewUrl = URL.createObjectURL(file);
     $("reels-preview-title").textContent = `${item.productTitle || item.videoFile}`;
     $("reels-preview-video").src = previewUrl;
-    $("reels-preview-box").hidden = false;
-    $("reels-preview-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("reels-video-dialog").showModal();
     void $("reels-preview-video").play().catch(() => {});
   } catch (error) {
     snack(`เปิดวิดีโอไม่สำเร็จ: ${error.message}`);
   }
 }
+
+$("reels-video-dialog")?.addEventListener("close", () => {
+  const video = $("reels-preview-video");
+  if (video) { video.pause(); video.removeAttribute("src"); }
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ""; }
+});
+$("reels-video-dialog")?.addEventListener("click", (e) => {
+  if (e.target === $("reels-video-dialog")) closeReelPreview();
+});
 
 // Where the user is looking: "lib" (library = clips with no page), "all" (clips of
 // every enabled page) or a page id.
@@ -1204,20 +1431,9 @@ function renderReelsHead() {
     el("span", { class: `stp${i + 1 === step ? " on" : ""}`, textContent: t }), i < 2 ? "→" : null,
   ]).filter(Boolean));
 
-  // auto mode card (library only)
+  // auto mode card (hidden: posting is handled via Slide-bar)
   const card = $("reels-auto-card");
-  card.hidden = !lib;
-  if (lib) {
-    const on = Boolean(snapshot?.settings?.autoAssignPages);
-    const eligible = libraryItems().filter((it) => reelStatus(it) === "ready" && it.source !== "uploaded").length;
-    const uploaded = libraryItems().filter((it) => it.source === "uploaded").length;
-    card.classList.toggle("on", on);
-    $("reels-auto-assign").checked = on;
-    $("reels-auto-title").textContent = `🎲 ส่งเข้าเพจอัตโนมัติ: ${on ? "เปิดอยู่" : "ปิด"}`;
-    $("reels-auto-text").textContent = on
-      ? `คลิปจากหน้าสร้างวิดีโอที่มีแคปชั่น จะถูกส่งเข้าเพจที่คลิปน้อยสุดทันที${uploaded ? ` · คลิปอัปโหลดเอง ${uploaded} คลิปต้องส่งเอง` : ""}`
-      : `เปิดแล้ว คลิปที่มีแคปชั่น ${eligible} คลิปจะถูกเกลี่ยเข้า ${activePages().length} เพจทันที (ไม่รวมคลิปอัปโหลดเอง)`;
-  }
+  if (card) card.hidden = true;
 }
 
 function renderReelsTabs() {
@@ -1809,12 +2025,16 @@ async function loadReels(requestPermission = false, sync = false) {
     const text = !st.configured
       ? "ยังไม่ได้เลือกโฟลเดอร์"
       : st.permission === "granted"
-        ? `${st.name} · ${reelsItems.length} คลิป`
+        ? `${st.name} · ${reelsItems.length} คลิป${st.bridge ? " (ซิงก์เรียลไทม์)" : " (ยังไม่เปิด start-bridge.bat)"}`
         : `${st.name} (ต้องกดอนุญาตเข้าถึงอีกครั้ง)`;
     $("reels-folder-status").textContent = text;
     $("settings-folder-status").textContent = !st.configured ? text : `โฟลเดอร์: ${st.name}${st.permission === "granted" ? " (พร้อมใช้งาน)" : " (ต้องกดอนุญาตเข้าถึงอีกครั้ง)"}`;
     $("btn-reels-grant").hidden = !(st.configured && st.permission !== "granted");
-    renderReels();
+    const sig = reelsItems.map((c) => `${c.jsonFile}|${c.caption || ""}|${c.status || ""}`).join("\n");
+    if (sync || sig !== loadReels.lastSig || !reelsItems.length) {
+      loadReels.lastSig = sig;
+      renderReels();
+    }
   } catch (error) {
     snack(error.message);
   } finally {
@@ -1976,6 +2196,13 @@ backend.subscribe((type, data) => {
     renderReelsLiveStatus();
     return;
   }
+  if (event === "caption-api-error") {
+    const dlg = $("caption-api-dialog");
+    $("caption-api-error-detail").textContent = `${data?.orderNumber ? `[${data.orderNumber}] ` : ""}${data?.error || ""}`;
+    if (dlg && !dlg.open) dlg.showModal();
+    snack("⚠️ API ไม่ตอบสนองหรือเงินหมด");
+    return;
+  }
   snapshot = data;
   renderJobs();
   renderSettings();
@@ -2009,3 +2236,674 @@ setInterval(() => {
   $("jobs").dataset.sig = "";
   renderJobs();
 }, 30000);
+
+$("btn-cap-api-fallback")?.addEventListener("click", () => {
+  $("caption-api-dialog")?.close();
+  void api("/api/caption/api-decision", { useFallback: true });
+  snack("เปลี่ยนไปใช้แคปชั่นแบบไม่ใช้ API (เทมเพลตสำรอง) แล้ว");
+});
+$("btn-cap-api-cancel")?.addEventListener("click", () => {
+  $("caption-api-dialog")?.close();
+  void api("/api/caption/api-decision", { useFallback: false });
+});
+
+try {
+  const ch = new BroadcastChannel("shopflow-reels");
+  ch.addEventListener("message", () => { if (!$("view-reels").hidden) void loadReels(false); });
+} catch { /* ignore */ }
+chrome.storage?.onChanged?.addListener((changes, area) => {
+  if (area === "local" && changes.reelsUpdatedAt && !$("view-reels").hidden) void loadReels(false);
+});
+setInterval(() => {
+  if (!$("view-reels").hidden && !document.hidden) void loadReels(false);
+}, 3000);
+
+// ------------------------------------------------------------------ Meta AI Prompt Settings
+$("metaai-prompt-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const planVal = String($("metaai-plan-prompt")?.value || "").trim();
+  const s1Val = String($("metaai-scene1-prompt")?.value || "").trim();
+  const s2Val = String($("metaai-scene2-prompt")?.value || "").trim();
+  const concVal = Math.min(10, Math.max(1, Math.round(Number($("metaai-concurrency")?.value) || 2)));
+  act($("btn-save-metaai-prompt"), "/api/settings", {
+    metaAiPlanPrompt: planVal === DEFAULT_META_AI_PLAN_PROMPT ? "" : planVal,
+    metaAiScene1Prompt: s1Val === DEFAULT_META_AI_SCENE1_PROMPT ? "" : s1Val,
+    metaAiScene2Prompt: s2Val === DEFAULT_META_AI_SCENE2_PROMPT ? "" : s2Val,
+    metaAiConcurrency: concVal,
+  }, () => {
+    $("metaai-prompt-saved").textContent = "บันทึกแล้ว ✓";
+    setTimeout(() => { if ($("metaai-prompt-saved")) $("metaai-prompt-saved").textContent = ""; }, 2500);
+    snack(`บันทึก Prompt Meta AI (${concVal} ช่องพร้อมกัน) แล้ว`);
+    renderMetaAiAll();
+  });
+});
+
+$("btn-reset-metaai-prompt")?.addEventListener("click", () => {
+  if ($("metaai-plan-prompt")) $("metaai-plan-prompt").value = DEFAULT_META_AI_PLAN_PROMPT;
+  if ($("metaai-scene1-prompt")) $("metaai-scene1-prompt").value = DEFAULT_META_AI_SCENE1_PROMPT;
+  if ($("metaai-scene2-prompt")) $("metaai-scene2-prompt").value = DEFAULT_META_AI_SCENE2_PROMPT;
+  if ($("metaai-concurrency")) $("metaai-concurrency").value = 2;
+  act($("btn-reset-metaai-prompt"), "/api/settings", {
+    metaAiPlanPrompt: "",
+    metaAiScene1Prompt: "",
+    metaAiScene2Prompt: "",
+    metaAiConcurrency: 2,
+  }, () => {
+    $("metaai-prompt-saved").textContent = "คืนค่าเริ่มต้นแล้ว";
+    setTimeout(() => { if ($("metaai-prompt-saved")) $("metaai-prompt-saved").textContent = ""; }, 2500);
+    snack("คืนค่าเริ่มต้น Prompt Meta AI (ตาม HAR) แล้ว");
+    renderMetaAiAll();
+  });
+});
+
+// ------------------------------------------------------------------ Meta AI tab (mirrors Create view)
+const META_AI_STORAGE_KEY = "vso-metaai-jobs";
+const META_AI_STEPS = ["ดึงสินค้า", "วางแผน", "ฉาก 1", "ฉาก 2", "รวม/แคปชั่น", "บันทึกคลัง"];
+let metaAiJobs = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(META_AI_STORAGE_KEY) || "[]");
+  if (Array.isArray(saved)) {
+    metaAiJobs = saved.map((j) => (j.status === "running" || j.status === "queued" ? { ...j, status: "pending", note: "รอเริ่ม" } : j));
+  }
+} catch { metaAiJobs = []; }
+let metaAiFilter = "all";
+const metaAiSelected = new Set();
+const metaAiControllers = new Set();
+const metaAiBusyTabs = new Set();
+let metaAiTabSlotsInUse = 0;
+let metaAiStopRequested = false;
+let metaAiSeq = metaAiJobs.reduce((m, j) => Math.max(m, Number(j.seq) || 0), 0);
+
+function metaAiConcurrencyLimit() {
+  const s = snapshot?.settings || store.settings();
+  return Math.min(10, Math.max(1, Number(s?.metaAiConcurrency) || 2));
+}
+
+function saveMetaAiJobs() {
+  try {
+    const trimmed = metaAiJobs.slice(-200).map((j) => ({
+      id: j.id,
+      seq: j.seq,
+      orderNumber: j.orderNumber,
+      url: j.url,
+      status: j.status,
+      step: j.step,
+      note: j.note,
+      error: j.error,
+      product: j.product ? { title: j.product.title, image: j.product.image, price: j.product.price } : null,
+      productLoading: false,
+      updatedAt: j.updatedAt,
+      finalFile: j.finalFile || "",
+    }));
+    localStorage.setItem(META_AI_STORAGE_KEY, JSON.stringify(trimmed));
+  } catch { /* ignore storage quota */ }
+}
+
+async function refreshMetaAiStatus() {
+  const bar = $("metaai-status-bar");
+  const dot = $("metaai-dot");
+  const text = $("metaai-status-text");
+  const btn = $("btn-metaai-open");
+  if (!bar || !text) return;
+  try {
+    const tab = await findMetaAiTab();
+    bar.classList.toggle("ok", Boolean(tab));
+    bar.classList.toggle("warn", !tab);
+    if (dot) dot.className = `dot ${tab ? "ok" : "warn"}`;
+    if (tab) {
+      text.textContent = `เชื่อมต่อแท็บ Meta AI แล้ว (${tab.title || "meta.ai"})`;
+      if (btn) btn.hidden = true;
+    } else {
+      text.textContent = "ยังไม่มีแท็บ meta.ai — กด \"เปิดแท็บ Meta AI\" แล้วล็อกอิน";
+      if (btn) btn.hidden = false;
+    }
+  } catch (err) {
+    bar.classList.remove("ok");
+    bar.classList.add("warn");
+    if (dot) dot.className = "dot warn";
+    text.textContent = `ตรวจสอบแท็บ Meta AI ไม่ได้: ${err?.message || err}`;
+    if (btn) btn.hidden = false;
+  }
+}
+
+$("btn-metaai-open")?.addEventListener("click", async () => {
+  try {
+    await openMetaAiTab();
+    await refreshMetaAiStatus();
+  } catch (err) {
+    snack(`เปิดแท็บ Meta AI ไม่สำเร็จ: ${err?.message || err}`);
+  }
+});
+
+function updateMetaAiLinkCount() {
+  const raw = $("metaai-links")?.value || "";
+  const urls = splitShopeeLinks(raw);
+  const elCount = $("metaai-link-count");
+  if (elCount) elCount.textContent = urls.length ? `พบ ${urls.length} ลิงก์ Shopee` : "";
+}
+$("metaai-links")?.addEventListener("input", updateMetaAiLinkCount);
+
+$("btn-metaai-convert-affiliate")?.addEventListener("click", async () => {
+  const box = $("metaai-links");
+  const btn = $("btn-metaai-convert-affiliate");
+  const raw = String(box?.value || "");
+  const found = [...new Set((raw.match(/https?:\/\/[^\s"'<>]+/g) || []).filter((u) => /shopee\.co\.th|shp\.ee/.test(u)))];
+  if (!found.length) {
+    snack("วางลิงก์ Shopee ในช่องก่อนแล้วค่อยกดแปลงลิงก์");
+    return;
+  }
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = "⏳ กำลังแปลง…";
+  try {
+    const res = await convertAffiliateLinks({ urls: found });
+    const map = new Map();
+    for (const r of res.results || []) {
+      if (r.originalUrl && r.shortLink) map.set(r.originalUrl, r.shortLink);
+    }
+    let next = raw;
+    for (const [origUrl, shortUrl] of map) {
+      next = next.split(origUrl).join(shortUrl);
+    }
+    box.value = next;
+    updateMetaAiLinkCount();
+    snack(`แปลงลิงก์สำเร็จ ${map.size}/${found.length} ลิงก์`);
+  } catch (err) {
+    snack(err?.message || "แปลงลิงก์ไม่สำเร็จ");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
+
+function metaAiJobTitle(job) {
+  return job.product?.title || job.orderNumber || job.url;
+}
+
+function metaAiStepper(job, withLabels = true) {
+  const done = job.status === "done" ? META_AI_STEPS.length : (Number(job.step) || 0);
+  const failed = job.status === "failed" || job.status === "cancelled";
+  const bars = META_AI_STEPS.map((label, i) => {
+    let state = "";
+    if (i < done) state = "ok";
+    else if (i === done && job.status === "running") state = "now";
+    else if (i === done && failed) state = "bad";
+    return el("i", { class: state, title: label });
+  });
+  return el("div", {
+    class: "stepper-wrap",
+    role: "img",
+    "aria-label": `ความคืบหน้า ${done} จาก ${META_AI_STEPS.length} ขั้น`,
+  }, [
+    el("div", { class: "stepper" }, bars),
+    withLabels ? el("div", { class: "steplabels", "aria-hidden": "true" }, META_AI_STEPS.map((name) => el("span", { textContent: name }))) : null,
+  ]);
+}
+
+function renderMetaAiStats(counts) {
+  const sum = (keys) => keys.reduce((a, k) => a + (counts[k] || 0), 0);
+  const items = [
+    { key: "pending", label: "รอเริ่ม", n: sum(["pending", "queued"]), color: "var(--on-surface-variant)" },
+    { key: "running", label: "กำลังทำ", n: sum(["running"]), color: "var(--primary)" },
+    { key: "failed", label: "ไม่สำเร็จ", n: sum(["failed", "cancelled"]), color: "var(--danger)" },
+    { key: "done", label: "เสร็จแล้ว", n: sum(["done"]), color: "var(--ok)" },
+  ];
+  const host = $("metaai-stats");
+  if (!host) return;
+  host.replaceChildren(...items.map((it) => {
+    const b = el("button", {
+      type: "button",
+      class: "stat",
+      style: `--c:${it.color}`,
+      "aria-pressed": String(metaAiFilter === it.key),
+    }, [
+      el("span", { textContent: it.label }),
+      el("b", { textContent: String(it.n) }),
+    ]);
+    b.addEventListener("click", () => {
+      if (it.key === "running") { $("metaai-running")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+      metaAiFilter = metaAiFilter === it.key ? "all" : it.key;
+      renderMetaAiAll();
+    });
+    return b;
+  }));
+}
+
+function renderMetaAiFilters(counts) {
+  const total = metaAiJobs.length;
+  const defs = [
+    { key: "all", label: `ทั้งหมด ${total}` },
+    { key: "pending", label: `รอเริ่ม ${(counts.pending || 0) + (counts.queued || 0)}` },
+    { key: "failed", label: `ไม่สำเร็จ ${(counts.failed || 0) + (counts.cancelled || 0)}` },
+    { key: "done", label: `เสร็จ ${counts.done || 0}` },
+  ];
+  const host = $("metaai-filters");
+  if (!host) return;
+  host.replaceChildren(...defs.map((f) => el("button", {
+    type: "button",
+    "aria-pressed": String(f.key === metaAiFilter),
+    textContent: f.label,
+    onclick: () => { metaAiFilter = f.key; renderMetaAiAll(); },
+  })));
+}
+
+function renderMetaAiRunning(all) {
+  const running = all.filter((j) => j.status === "running");
+  const queued = all.filter((j) => j.status === "queued");
+  const limit = metaAiConcurrencyLimit();
+  if ($("metaai-running-count")) $("metaai-running-count").textContent = `${running.length} / ${limit} ช่อง`;
+  if ($("btn-metaai-stop")) $("btn-metaai-stop").disabled = !metaAiControllers.size && !queued.length;
+  const box = $("metaai-running");
+  if (!box) return;
+  const cards = running.map((j) => el("article", { class: "run-card", "aria-label": `${j.orderNumber} กำลังทำ` }, [
+    thumb(j, "lg"),
+    el("div", { class: "body" }, [
+      el("div", { class: "title one-line", textContent: metaAiJobTitle(j), title: metaAiJobTitle(j) }),
+      metaAiStepper(j, true),
+      el("div", { class: "foot" }, [
+        el("span", { class: "step one-line", textContent: j.note || "กำลังดำเนินการ…", title: j.note || "" }),
+      ]),
+    ]),
+  ]));
+  const free = Math.max(0, limit - metaAiTabSlotsInUse);
+  if (queued.length) {
+    const next = queued[queued.length - 1];
+    cards.push(el("div", { class: "next-card" }, [
+      el("div", { class: "meta", textContent: free > 0 ? `ว่าง ${free} ช่อง` : "ช่องเต็ม" }),
+      el("div", {}, ["ถัดไป: ", el("b", { textContent: metaAiJobTitle(next) })]),
+      el("div", { class: "meta", textContent: queued.length > 1 ? `รอคิวอีก ${queued.length} งาน` : "จะเริ่มเองเมื่อมีช่องว่าง" }),
+    ]));
+  }
+  if (!cards.length) cards.push(el("div", { class: "idle-note", textContent: "ยังไม่มีงานที่กำลังทำ — กด ▶ เริ่ม ที่งาน หรือ เริ่มทั้งหมด" }));
+  box.replaceChildren(...cards);
+}
+
+function metaAiTableJobs() {
+  const q = ($("metaai-job-search")?.value || "").trim().toLowerCase();
+  return [...metaAiJobs].reverse().filter((j) => {
+    if (j.status === "running") return false;
+    if (metaAiFilter === "pending" && j.status !== "pending" && j.status !== "queued") return false;
+    if (metaAiFilter === "failed" && j.status !== "failed" && j.status !== "cancelled") return false;
+    if (metaAiFilter === "done" && j.status !== "done") return false;
+    if (q) {
+      const hay = `${j.orderNumber || ""} ${j.product?.title || ""} ${j.url || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderMetaAiSelection() {
+  const count = metaAiSelected.size;
+  const bar = $("metaai-selectbar");
+  if (bar) bar.hidden = count === 0;
+  if ($("metaai-select-count")) $("metaai-select-count").textContent = `เลือก ${count} งาน`;
+  const allShown = metaAiTableJobs();
+  if ($("metaai-select-all")) {
+    $("metaai-select-all").checked = allShown.length > 0 && allShown.every((j) => metaAiSelected.has(j.id));
+  }
+}
+
+function metaAiJobRow(job) {
+  const pick = el("input", { type: "checkbox", checked: metaAiSelected.has(job.id), "aria-label": `เลือกงาน ${job.orderNumber}` });
+  pick.addEventListener("change", () => {
+    if (pick.checked) metaAiSelected.add(job.id); else metaAiSelected.delete(job.id);
+    pick.closest("tr")?.classList.toggle("selected", pick.checked);
+    renderMetaAiSelection();
+  });
+
+  const note = job.error
+    ? el("div", { class: "err one-line", textContent: job.error, title: job.error })
+    : job.status === "done"
+      ? el("div", { class: "meta one-line", textContent: job.finalFile ? `📁 ${job.finalFile}` : "เก็บเข้าคลังแล้ว" })
+      : el("div", { class: "meta one-line", textContent: job.note || `${Number(job.step) || 0}/${META_AI_STEPS.length}` });
+
+  const acts = [];
+  if (job.status === "pending" || job.status === "failed" || job.status === "cancelled") {
+    const startBtn = el("button", {
+      type: "button",
+      class: "btn tonal sm",
+      textContent: job.status === "pending" ? "▶ เริ่ม" : "↻ ลองใหม่",
+    });
+    startBtn.addEventListener("click", () => startMetaAiQueue([job.id]));
+    acts.push(startBtn);
+  }
+  const delBtn = el("button", { type: "button", class: "icon-btn", title: "ลบงาน", "aria-label": "ลบงาน", textContent: "✕" });
+  delBtn.addEventListener("click", () => {
+    metaAiJobs = metaAiJobs.filter((j) => j.id !== job.id);
+    metaAiSelected.delete(job.id);
+    saveMetaAiJobs();
+    renderMetaAiAll();
+  });
+  acts.push(delBtn);
+
+  return el("tr", { "data-id": job.id, class: metaAiSelected.has(job.id) ? "selected" : "" }, [
+    el("td", { class: "col-pick" }, pick),
+    el("td", {}, el("div", { class: "prod" }, [
+      thumb(job, "sm"),
+      el("div", {}, [
+        el("div", { class: "title one-line", textContent: metaAiJobTitle(job), title: job.product?.title || job.url }),
+        el("div", { class: "meta", textContent: [job.orderNumber, job.product?.price ? `฿${job.product.price}` : ""].filter(Boolean).join(" · ") }),
+      ]),
+    ])),
+    el("td", { class: "col-status" }, el("span", { class: `badge ${job.status}`, textContent: STATUS_LABEL[job.status] || job.status })),
+    el("td", { class: "col-steps" }, [metaAiStepper(job, false), note]),
+    el("td", { class: "col-time meta", textContent: timeAgo(job.updatedAt) }),
+    el("td", { class: "col-act" }, acts),
+  ]);
+}
+
+function renderMetaAiAll() {
+  const all = [...metaAiJobs].reverse();
+  const counts = all.reduce((acc, j) => ({ ...acc, [j.status]: (acc[j.status] || 0) + 1 }), {});
+  renderMetaAiStats(counts);
+  renderMetaAiFilters(counts);
+  renderMetaAiRunning(all);
+
+  const waiting = counts.pending || 0;
+  const failed = (counts.failed || 0) + (counts.cancelled || 0);
+  if ($("btn-metaai-start")) {
+    $("btn-metaai-start").textContent = waiting ? `▶ เริ่มทั้งหมด (${waiting})` : "▶ เริ่มทั้งหมด";
+    $("btn-metaai-start").disabled = !waiting && !counts.queued;
+  }
+  if ($("btn-metaai-retry-failed")) {
+    $("btn-metaai-retry-failed").textContent = failed ? `↻ ลองใหม่ที่ไม่สำเร็จ (${failed})` : "↻ ลองใหม่ที่ไม่สำเร็จ";
+    $("btn-metaai-retry-failed").hidden = !failed;
+  }
+
+  const shown = metaAiTableJobs();
+  if ($("metaai-jobs")) $("metaai-jobs").replaceChildren(...shown.map(metaAiJobRow));
+  const empty = $("metaai-jobs-empty");
+  if (empty) {
+    empty.hidden = shown.length > 0;
+    empty.querySelector(".empty-title").textContent = all.length ? "ไม่มีงานในหมวดนี้" : "ยังไม่มีงาน";
+    empty.querySelector("p:last-child").textContent = all.length
+      ? "ลองเปลี่ยนตัวกรองหรือคำค้นหา"
+      : "วางลิงก์สินค้า Shopee ด้านบน แล้วกด \"เพิ่มเข้าคิว\"";
+  }
+  renderMetaAiSelection();
+}
+
+function buildMetaAiPrompts(product, url) {
+  const s = snapshot?.settings || store.settings();
+  const fill = (tpl, fallback) => {
+    const raw = String(tpl || "").trim() || fallback;
+    return raw
+      .replace(/\{\{ชื่อสินค้า\}\}/g, product?.title || "สินค้า")
+      .replace(/\{\{ลิงก์สินค้า\}\}/g, url || "");
+  };
+  return {
+    planPrompt: fill(s.metaAiPlanPrompt, DEFAULT_META_AI_PLAN_PROMPT),
+    scene1Prompt: fill(s.metaAiScene1Prompt, DEFAULT_META_AI_SCENE1_PROMPT),
+    scene2Prompt: fill(s.metaAiScene2Prompt, DEFAULT_META_AI_SCENE2_PROMPT),
+  };
+}
+
+async function prefetchMetaAiProduct(job) {
+  try {
+    const product = await fetchShopeeProductInfo(job.url);
+    job.product = product;
+    job.productLoading = false;
+    job.updatedAt = Date.now();
+    saveMetaAiJobs();
+    renderMetaAiAll();
+  } catch {
+    job.productLoading = false;
+  }
+}
+
+async function runSingleMetaAiJob(job) {
+  const controller = new AbortController();
+  metaAiControllers.add(controller);
+  const { signal } = controller;
+
+  let slotReleased = false;
+  let allocatedTabId = null;
+  metaAiTabSlotsInUse += 1;
+
+  const releaseTabSlot = (tid) => {
+    if (tid) metaAiBusyTabs.delete(tid);
+    if (!slotReleased) {
+      slotReleased = true;
+      metaAiTabSlotsInUse = Math.max(0, metaAiTabSlotsInUse - 1);
+      if (!metaAiStopRequested) void pumpMetaAiQueue();
+    }
+  };
+
+  job.status = "running";
+  job.error = "";
+  job.step = 0;
+  job.note = "กำลังดึงข้อมูลสินค้า Shopee…";
+  job.updatedAt = Date.now();
+  saveMetaAiJobs();
+  renderMetaAiAll();
+
+  try {
+    const product = job.product?.image ? job.product : await fetchShopeeProductInfo(job.url, { signal });
+    job.product = product;
+    if (!product?.image) throw new Error("ไม่พบรูปภาพสินค้าจาก Shopee");
+
+    const safeName = String(product.title || `metaai_${Date.now()}`)
+      .replace(/[\\/:*?"<>|]+/g, "_")
+      .slice(0, 60)
+      .trim() || `metaai_${Date.now()}`;
+    const baseName = `${safeName}_${Date.now()}`;
+
+    const s = snapshot?.settings || store.settings();
+    const captionPromise = gemini.generateCaption({
+      ...gemini.captionAiOptions(s),
+      promptTemplate: store.resolvedCaptionPrompt(),
+      product,
+      url: job.url,
+      signal,
+    }).then((cap) => ({ caption: cap.caption, captionSource: cap.source }))
+      .catch(() => ({ caption: gemini.buildFallbackCaption(product, job.url), captionSource: "fallback" }));
+
+    const thumbPromise = reelsFolder.saveTempPic(baseName, product.image, {
+      folder: "ShopFlowV1 Meta AI",
+      source: "meta-ai",
+    }).catch(() => "");
+
+    job.step = 1;
+    job.note = "กำลังเตรียมแท็บและส่งรูปวางแผน 2 ฉาก…";
+    job.updatedAt = Date.now();
+    renderMetaAiAll();
+
+    const prompts = buildMetaAiPrompts(product, job.url);
+    const [{ videoBlob }, { caption, captionSource }, imageFile] = await Promise.all([
+      generateMetaAiVideo({
+        busyTabIds: metaAiBusyTabs,
+        imageUrl: product.image,
+        ...prompts,
+        signal,
+        onTabAllocated: (tid) => {
+          allocatedTabId = tid;
+          metaAiBusyTabs.add(tid);
+          void refreshMetaAiStatus();
+        },
+        onTabRelease: (tid) => {
+          releaseTabSlot(tid || allocatedTabId);
+        },
+        onStep: (msg, stepIdx) => {
+          job.note = msg;
+          if (typeof stepIdx === "number" && stepIdx >= 1) job.step = stepIdx;
+          job.updatedAt = Date.now();
+          renderMetaAiAll();
+        },
+      }),
+      captionPromise,
+      thumbPromise,
+    ]);
+
+    job.step = 5;
+    job.note = "กำลังบันทึกลงคลังคลิป…";
+    job.updatedAt = Date.now();
+    renderMetaAiAll();
+
+    await reelsFolder.saveVideoAndJson({
+      baseName,
+      videoBlob,
+      meta: {
+        id: `metaai_${Date.now()}_${job.seq}`,
+        orderNumber: job.orderNumber,
+        source: "meta-ai",
+        folder: "ShopFlowV1 Meta AI",
+        fbPageId: "",
+        fbPageName: "",
+        shopeeUrl: job.url,
+        productTitle: product.title || baseName,
+        productImageUrl: product.image || "",
+        imageFile,
+        product,
+        caption,
+        captionSource,
+        status: "ready",
+        scheduledAt: null,
+        postedAt: null,
+        fbVideoId: null,
+        error: "",
+        createdAt: Date.now(),
+      },
+    });
+
+    job.status = "done";
+    job.step = META_AI_STEPS.length;
+    job.finalFile = `${baseName}.mp4`;
+    job.note = "เก็บเข้าคลังคลิปแล้ว";
+    job.updatedAt = Date.now();
+    snack(`สร้างคลิป ${job.orderNumber} สำเร็จ — เก็บเข้าคลังคลิปแล้ว`);
+    void loadReels(false);
+  } catch (err) {
+    if (signal.aborted) {
+      job.status = "cancelled";
+      job.error = "ยกเลิกโดยผู้ใช้";
+    } else {
+      job.status = "failed";
+      job.error = err?.message || "สร้างคลิปไม่สำเร็จ";
+    }
+    job.updatedAt = Date.now();
+  } finally {
+    metaAiControllers.delete(controller);
+    releaseTabSlot(allocatedTabId);
+    saveMetaAiJobs();
+    renderMetaAiAll();
+  }
+}
+
+async function pumpMetaAiQueue() {
+  if (metaAiStopRequested) return;
+  const limit = metaAiConcurrencyLimit();
+  while (!metaAiStopRequested && metaAiTabSlotsInUse < limit) {
+    const nextJob = metaAiJobs.find((j) => j.status === "queued");
+    if (!nextJob) break;
+    void runSingleMetaAiJob(nextJob);
+  }
+}
+
+async function runMetaAiDrain() {
+  metaAiStopRequested = false;
+  await pumpMetaAiQueue();
+}
+
+function startMetaAiQueue(ids) {
+  let queued = 0;
+  for (const j of metaAiJobs) {
+    if (ids && !ids.includes(j.id)) continue;
+    if (j.status === "pending" || j.status === "failed" || j.status === "cancelled") {
+      j.status = "queued";
+      j.error = "";
+      j.updatedAt = Date.now();
+      queued += 1;
+    }
+  }
+  if (!queued) return;
+  saveMetaAiJobs();
+  renderMetaAiAll();
+  void runMetaAiDrain();
+}
+
+$("metaai-add-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const urls = splitShopeeLinks($("metaai-links")?.value || "");
+  if (!urls.length) {
+    snack("ไม่พบลิงก์สินค้า Shopee");
+    return;
+  }
+  const auto = Boolean($("metaai-auto-start")?.checked);
+  const addedIds = [];
+  for (const url of urls) {
+    metaAiSeq += 1;
+    const id = `ma_${Date.now()}_${metaAiSeq}`;
+    const orderNumber = `MA-${String(metaAiSeq).padStart(4, "0")}`;
+    const job = {
+      id,
+      seq: metaAiSeq,
+      orderNumber,
+      url,
+      status: auto ? "queued" : "pending",
+      step: 0,
+      note: auto ? "รอคิว" : "รอเริ่ม",
+      error: "",
+      product: null,
+      productLoading: true,
+      updatedAt: Date.now(),
+      finalFile: "",
+    };
+    metaAiJobs.push(job);
+    addedIds.push(id);
+    void prefetchMetaAiProduct(job);
+  }
+  $("metaai-links").value = "";
+  updateMetaAiLinkCount();
+  saveMetaAiJobs();
+  renderMetaAiAll();
+  snack(`เพิ่ม ${addedIds.length} งานเข้าคิว Meta AI แล้ว`);
+  if (auto) void runMetaAiDrain();
+});
+
+$("btn-metaai-start")?.addEventListener("click", () => startMetaAiQueue());
+$("btn-metaai-retry-failed")?.addEventListener("click", () => {
+  const ids = metaAiJobs.filter((j) => j.status === "failed" || j.status === "cancelled").map((j) => j.id);
+  startMetaAiQueue(ids);
+});
+$("btn-metaai-stop")?.addEventListener("click", () => {
+  metaAiStopRequested = true;
+  for (const c of metaAiControllers) c.abort();
+  for (const j of metaAiJobs) {
+    if (j.status === "queued") j.status = "pending";
+  }
+  saveMetaAiJobs();
+  renderMetaAiAll();
+  snack("กำลังหยุดคิว Meta AI…");
+});
+$("metaai-job-search")?.addEventListener("input", () => renderMetaAiAll());
+$("metaai-select-all")?.addEventListener("change", (e) => {
+  const shown = metaAiTableJobs();
+  for (const j of shown) {
+    if (e.target.checked) metaAiSelected.add(j.id);
+    else metaAiSelected.delete(j.id);
+  }
+  renderMetaAiAll();
+});
+$("btn-metaai-clear-selection")?.addEventListener("click", () => {
+  metaAiSelected.clear();
+  renderMetaAiAll();
+});
+$("btn-metaai-delete-selected")?.addEventListener("click", () => {
+  metaAiJobs = metaAiJobs.filter((j) => !metaAiSelected.has(j.id));
+  metaAiSelected.clear();
+  saveMetaAiJobs();
+  renderMetaAiAll();
+});
+$("btn-metaai-start-selected")?.addEventListener("click", () => {
+  const ids = [...metaAiSelected];
+  metaAiSelected.clear();
+  startMetaAiQueue(ids);
+});
+
+renderMetaAiAll();
+void refreshMetaAiStatus();
+window.addEventListener("focus", () => { if (!$("view-metaai")?.hidden) void refreshMetaAiStatus(); });
+setInterval(() => {
+  if (!$("view-metaai")?.hidden && !document.hidden) void refreshMetaAiStatus();
+}, 4000);

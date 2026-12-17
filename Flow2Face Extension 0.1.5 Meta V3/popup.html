@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>Flow2Face</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Launcher: logo, login (one serial) or "เปิดโปรแกรม", Flow state -->
+  <main class="wrap">
+    <div class="hero">
+      <img src="icons/logo.svg" alt="">
+      <h1>Flow2Face</h1>
+      <p class="muted">ลิงก์ Shopee → คลิป Flow → โพสต์ Facebook</p>
+    </div>
+
+    <form class="login" data-login hidden>
+      <label for="serial">โค้ดเข้าใช้งาน</label>
+      <div class="login-row">
+        <input id="serial" name="serial" type="text" autocomplete="off" spellcheck="false" placeholder="วางโค้ดที่ได้รับ" required>
+      </div>
+      <p class="err" data-error role="alert"></p>
+      <button class="btn filled block" type="submit" data-login-btn>เข้าสู่ระบบ</button>
+    </form>
+
+    <div class="session" data-session hidden>
+      <div class="actions">
+        <button class="btn filled block" type="button" data-open-app>🎬 เจนวิดีโอ</button>
+        <button class="btn filled block" type="button" data-open-sidepanel="reels">🚀 โพสต์วิดีโอ</button>
+        <button class="btn filled block span2" type="button" data-open-sidepanel="affiliate">🔗 แปลงลิงก์ Shopee</button>
+      </div>
+      <div class="who">
+        <span class="lic"><span class="dot" aria-hidden="true"></span><span data-serial></span></span>
+        <span class="muted" data-expiry></span>
+        <button class="link" type="button" data-logout>ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span data-flow class="flow"></span>
+      <span class="muted" data-version></span>
+    </div>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

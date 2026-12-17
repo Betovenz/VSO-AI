@@ -1,6 +1,25 @@
 // Generate Thai Facebook Reel captions with Google Gemini, OpenAI or OpenRouter,
 // with a clean template fallback when no API key is configured or the AI fails.
 
+export const MAX_CAPTION_LENGTH = 2500;
+
+export function clampCaption(text, link = "", maxLen = MAX_CAPTION_LENGTH) {
+  const clean = String(text || "").trim();
+  if (clean.length <= maxLen) return clean;
+  const suffix = link && clean.includes(link) ? "" : (link ? `\n👉 สั่งเลย: ${link}` : "");
+  const budget = Math.max(0, maxLen - suffix.length);
+  if (!suffix && link && clean.includes(link)) {
+    const idx = clean.indexOf(link);
+    const linkLineStart = clean.lastIndexOf("\n", idx);
+    const line = linkLineStart >= 0 ? clean.slice(linkLineStart) : `\n👉 สั่งเลย: ${link}`;
+    if (line.length < maxLen) {
+      const head = clean.slice(0, linkLineStart >= 0 ? linkLineStart : idx).slice(0, maxLen - line.length).trimEnd();
+      return `${head}${line}`.slice(0, maxLen).trim();
+    }
+  }
+  return `${clean.slice(0, budget).trimEnd()}${suffix}`.slice(0, maxLen).trim();
+}
+
 export function buildFallbackCaption(product = {}, url = "") {
   const link = url || product.input_url || product.canonical_url || "";
   const title = String(product.title || "สินค้าแนะนำ").trim();
@@ -27,7 +46,7 @@ export function buildFallbackCaption(product = {}, url = "") {
   }
   lines.push("🚚 พร้อมส่ง | 💵 เก็บเงินปลายทางได้");
   lines.push("#ของดีบอกต่อ #รีวิวสินค้า #ShopeeTH");
-  return lines.join("\n");
+  return clampCaption(lines.join("\n"), link);
 }
 
 /** Caption providers. OpenAI and OpenRouter share the chat-completions format. */
@@ -57,8 +76,7 @@ async function readJson(resp, name) {
 export const GEMINI_FALLBACK_MODELS = [
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
+  "gemini-3.5-flash-lite",
   "gemini-2.5-pro",
 ];
 
@@ -91,17 +109,17 @@ async function askGeminiOnce({ apiKey, model, prompt, signal }) {
 
 async function askGemini({ apiKey, model, prompt, signal }) {
   const candidates = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
-  let lastError = null;
+  let firstError = null;
   for (const m of candidates) {
     try {
       const text = await askGeminiOnce({ apiKey, model: m, prompt, signal });
       return { text, model: m };
     } catch (err) {
       if (signal?.aborted || err?.fatal) throw err;
-      lastError = err;
+      if (!firstError) firstError = err;
     }
   }
-  throw lastError || new Error("Gemini: ทุกโมเดลไม่พร้อมใช้งาน");
+  throw firstError || new Error("Gemini: ทุกโมเดลไม่พร้อมใช้งาน");
 }
 
 async function askChatCompletions({ provider, apiKey, model, prompt, signal }) {
@@ -147,6 +165,7 @@ export async function generateCaption({ provider = "gemini", apiKey, model, prom
     "- ใช้เฉพาะข้อมูลจริงจาก 'ข้อมูลสินค้า' เท่านั้น ห้ามแต่งตัวเลข ราคา รีวิว ยอดขาย หรือสเปคที่ไม่มีในข้อมูลขึ้นมาเองเด็ดขาด",
     "- หากไม่มีข้อมูลราคา (price = 0), ราคาเดิม (original_price <= price), รีวิว (rating_star = 0) หรือยอดขาย (sold = 0) ให้ข้ามส่วน/บรรทัดนั้นไป",
     `- ใช้ลิงก์สั่งซื้อเป็น ${link} เท่านั้น (ห้ามใช้ลิงก์จากในตัวอย่าง)`,
+    `- ความยาวแคปชั่นทั้งหมดรวมลิงก์และแฮชแท็กต้องไม่เกิน ${MAX_CAPTION_LENGTH.toLocaleString("en-US")} อักขระ (แนะนำให้กระชับราว 500–1,500 อักขระ เพื่อไม่ให้เกินขีดจำกัดของ Facebook Reels)`,
     "- ตอบกลับเฉพาะข้อความแคปชั่นสำเร็จรูปเท่านั้น ไม่ต้องมีคำอธิบายหรือเครื่องหมายคำพูดครอบ",
     "",
     "ตัวอย่างแคปชั่น:",
@@ -169,5 +188,5 @@ export async function generateCaption({ provider = "gemini", apiKey, model, prom
   if (link && !text.includes(link)) {
     text = `${text}\n👉 สั่งเลย: ${link}`;
   }
-  return { caption: text, source: name, model: usedModel };
+  return { caption: clampCaption(text, link), source: name, model: usedModel };
 }

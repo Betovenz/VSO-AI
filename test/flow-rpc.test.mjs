@@ -77,4 +77,13 @@ await flow.submitClip1({ projectId: PROJECT, prompt: "P1", imageMediaIds: [IMAGE
 await flow.submitClip2({ projectId: PROJECT, prompt: "P2", clip1MediaId: CLIP1 });
 assert.deepEqual(calls, ["captcha:VIDEO_GENERATION", "MZZa6b", "captcha:VIDEO_GENERATION", "jIps6"]);
 
+// ogiZ0b: generate reviewer photo from product image (Photo.har)
+const imgPayload = flow.buildGenerateImage({ projectId: PROJECT, captcha: "CAP", prompt: "IMG_PROMPT", referenceMediaId: IMAGE, seed: 42 });
+assert.deepEqual(imgPayload[1][0][2], [[IMAGE, null, null, null, 1]]);
+assert.equal(imgPayload[1][0][3], 42);
+assert.equal(imgPayload[1][0][4], 2);
+assert.equal(imgPayload[1][0][5], "BELUGA");
+assert.deepEqual(imgPayload[1][0][8], [[["IMG_PROMPT"]]]);
+assert.equal(flow.parseGenerateImage([[["gen-img-id", null, "wf"]]]), "gen-img-id");
+
 console.log("flow-rpc checks passed");

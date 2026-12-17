@@ -80,4 +80,13 @@ out = await generateCaption({ provider: "gemini", apiKey: "g-key", model: "gemin
 assert.equal(out.model, "gemini-2.5-flash-lite");
 assert.equal(out.caption, `สำรอง ${url}`);
 
+// --- overlong AI caption is clamped to <= 2500 chars while keeping link
+globalThis.fetch = async (reqUrl, init) => {
+  calls.push({ url: reqUrl, init, body: JSON.parse(init.body) });
+  return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "ก".repeat(2600) } }] }) };
+};
+out = await generateCaption({ provider: "openai", apiKey: "sk-1", product, url });
+assert.ok(out.caption.length <= 2500, `expected <= 2500, got ${out.caption.length}`);
+assert.ok(out.caption.includes(url), "Shopee link must be preserved when clamped");
+
 console.log("caption checks passed");

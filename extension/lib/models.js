@@ -17,12 +17,13 @@ export const VIDEO_MODELS = [
     note: "โมเดล 0 เครดิต (8+8 วิ — ใช้รูปสินค้าสร้างทั้ง 2 คลิปแล้วนำมาต่อกัน)",
   },
   {
-    id: "abra_r2v_10s",
-    label: "Omni Flash 10s",
-    clip1Model: "abra_r2v_10s",
-    seconds: 10,
-    continuation: "edit",
-    clip2Model: "abra_edit",
+    id: "veo_3_1_r2v_lite",
+    label: "Veo 3.1 Lite 8s (ใช้เครดิต · รูปสินค้า)",
+    clip1Model: "veo_3_1_r2v_lite",
+    seconds: 8,
+    continuation: "r2v",
+    clip2Model: "veo_3_1_r2v_lite",
+    note: "โมเดลใช้เครดิต (8+8 วิ — เร็วกว่า ใช้รูปสินค้าสร้างทั้ง 2 คลิปแล้วนำมาต่อกัน)",
   },
 ];
 

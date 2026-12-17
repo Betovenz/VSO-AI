@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="th" class="lic-wait">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flow2Face</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- shown instead of the app until a serial is logged in (lib/license.js) -->
+  <section class="lic-lock" id="license-lock" aria-labelledby="lic-title" hidden>
+    <form class="lic-card" id="license-form">
+      <img src="icons/logo.svg" alt="" width="72" height="72">
+      <h1 id="lic-title">เข้าสู่ระบบ Flow2Face</h1>
+      <p class="supporting">กรอกโค้ดเข้าใช้งานเพื่อเปิดโปรแกรม (หรือกดไอคอน Flow2Face บนแถบเครื่องมือ)</p>
+      <label class="sr-only" for="license-serial">โค้ดเข้าใช้งาน</label>
+      <input id="license-serial" type="text" autocomplete="off" spellcheck="false" placeholder="วางโค้ดที่ได้รับ" required>
+      <p class="lic-err" id="license-error" role="alert"></p>
+      <button class="btn filled" id="license-btn" type="submit">เข้าสู่ระบบ</button>
+    </form>
+  </section>
+  <a class="skip" href="#main">ข้ามไปเนื้อหาหลัก</a>
+  <header class="appbar">
+    <div class="brand">
+      <img class="logo" src="icons/logo.svg" alt="" aria-hidden="true">
+      <div>
+        <h1>Flow2Face</h1>
+      </div>
+    </div>
+    <nav class="nav" aria-label="เมนูหลัก">
+      <button class="nav-item" data-view="create" aria-current="page">Google Flow</button>
+      <button class="nav-item" data-view="metaai">Meta AI</button>
+      <button class="nav-item" data-view="reels">คลังคลิป</button>
+      <button class="nav-item" data-view="pages" hidden>ตั้งค่าเพจ</button>
+      <button class="nav-item" data-view="history">ประวัติ</button>
+      <button class="nav-item" data-view="settings">ตั้งค่า</button>
+    </nav>
+    <div class="flow-status" id="flow-status-bar" role="status" aria-live="polite">
+      <span class="dot" id="flow-dot" aria-hidden="true"></span>
+      <span id="flow-text">กำลังตรวจแท็บ Flow…</span>
+      <button class="btn text sm" id="btn-open-flow" hidden>เปิดแท็บ Flow</button>
+    </div>
+    <div class="flow-status" id="metaai-status-bar" role="status" aria-live="polite" hidden>
+      <span class="dot" id="metaai-dot" aria-hidden="true"></span>
+      <span id="metaai-status-text">กำลังตรวจแท็บ Meta AI…</span>
+      <button class="btn text sm" id="btn-metaai-open" type="button" hidden>เปิดแท็บ Meta AI</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= metaai ================= -->
+    <section class="view" id="view-metaai" hidden>
+      <form id="metaai-add-form">
+        <div class="paste">
+          <span aria-hidden="true">🔗</span>
+          <label for="metaai-links" class="sr-only">ลิงก์สินค้า Shopee</label>
+          <textarea id="metaai-links" rows="1" placeholder="วางลิงก์ Shopee — วางหลายลิงก์ได้ ระบบแยกให้เอง"></textarea>
+          <label class="auto"><input type="checkbox" id="metaai-auto-start"> เริ่มทันที</label>
+          <button class="btn tonal sm" id="btn-metaai-convert-affiliate" type="button" title="แปลงลิงก์ผ่าน API โดยใช้โทเคนจากแท็บ affiliate.shopee.co.th ที่เปิดค้างไว้">🔗 แปลงลิงก์</button>
+          <button class="btn filled" id="btn-metaai-add" type="submit">＋ เพิ่มเข้าคิว</button>
+        </div>
+        <div class="paste-note" id="metaai-link-count" aria-live="polite"></div>
+      </form>
+
+      <div class="stats" id="metaai-stats" role="group" aria-label="สรุปคิวงาน Meta AI — กดเพื่อกรอง"></div>
+
+      <div class="sectionhead">
+        <h2>กำลังทำตอนนี้</h2>
+        <span class="supporting" id="metaai-running-count"></span>
+        <span class="grow"></span>
+        <button class="btn outlined sm" id="btn-metaai-stop" type="button" disabled>⏸ หยุดคิว</button>
+      </div>
+      <div class="running-grid" id="metaai-running" aria-live="polite"></div>
+
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="กรองตามสถานะ" id="metaai-filters"></div>
+        <input type="search" id="metaai-job-search" placeholder="ค้นหาชื่อสินค้า / เลขออเดอร์" aria-label="ค้นหางาน Meta AI">
+        <span class="grow"></span>
+        <button class="btn tonal sm" id="btn-metaai-retry-failed" type="button" hidden>↻ ลองใหม่ที่ไม่สำเร็จ</button>
+        <button class="btn filled sm" id="btn-metaai-start" type="button" disabled>▶ เริ่มทั้งหมด</button>
+      </div>
+      <div class="jobs-card">
+        <div class="table-wrap">
+          <table class="jobs">
+            <thead><tr>
+              <th scope="col" class="col-pick"><input type="checkbox" id="metaai-select-all" aria-label="เลือกทั้งหมด"></th>
+              <th scope="col">สินค้า</th><th scope="col" class="col-status">สถานะ</th><th scope="col" class="col-steps">ความคืบหน้า</th>
+              <th scope="col" class="col-time">อัปเดต</th><th scope="col" class="col-act">จัดการ</th>
+            </tr></thead>
+            <tbody id="metaai-jobs"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="metaai-jobs-empty">
+          <p class="empty-title">ยังไม่มีงาน</p>
+          <p>วางลิงก์สินค้า Shopee ด้านบน แล้วกด "เพิ่มเข้าคิว"</p>
+        </div>
+      </div>
+
+      <div class="selectbar" id="metaai-selectbar" role="region" aria-label="จัดการงาน Meta AI ที่เลือก" hidden>
+        <b id="metaai-select-count">เลือก 0 งาน</b>
+        <button class="btn sm" id="btn-metaai-delete-selected" type="button">ลบ</button>
+        <button class="btn sm" id="btn-metaai-clear-selection" type="button">ยกเลิกเลือก</button>
+        <button class="btn sm go" id="btn-metaai-start-selected" type="button">▶ เริ่มที่เลือก</button>
+      </div>
+    </section>
+
+    <!-- ================= create ================= -->
+    <section class="view" id="view-create">
+      <form id="add-form">
+        <div class="paste">
+          <span aria-hidden="true">🔗</span>
+          <label for="links" class="sr-only">ลิงก์สินค้า Shopee</label>
+          <textarea id="links" rows="1" placeholder="วางลิงก์ Shopee — วางหลายลิงก์ได้ ระบบแยกให้เอง"></textarea>
+          <select id="job-target-page" aria-label="ปลายทางคลิปหลังเจนเสร็จ" hidden></select>
+          <label class="auto"><input type="checkbox" id="auto-start"> เริ่มทันที</label>
+          <button class="btn tonal sm" id="btn-convert-affiliate" type="button" title="แปลงลิงก์ผ่าน API โดยใช้โทเคนจากแท็บ affiliate.shopee.co.th ที่เปิดค้างไว้">🔗 แปลงลิงก์</button>
+          <button class="btn filled" id="btn-add" type="submit">＋ เพิ่มเข้าคิว</button>
+        </div>
+        <div class="paste-note" id="link-count" aria-live="polite"></div>
+      </form>
+
+      <div class="stats" id="stats" role="group" aria-label="สรุปคิวงาน — กดเพื่อกรอง"></div>
+
+      <div class="sectionhead">
+        <h2>กำลังทำตอนนี้</h2>
+        <span class="supporting" id="running-count"></span>
+        <span class="grow"></span>
+        <button class="btn outlined sm" id="btn-stop" type="button">⏸ หยุดคิว</button>
+      </div>
+      <div class="running-grid" id="running" aria-live="polite"></div>
+
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="กรองตามสถานะ" id="filters"></div>
+        <input type="search" id="job-search" placeholder="ค้นหาชื่อสินค้า / เลขออเดอร์" aria-label="ค้นหางาน">
+        <span class="grow"></span>
+        <button class="btn tonal sm" id="btn-retry-failed" type="button">↻ ลองใหม่ที่ไม่สำเร็จ</button>
+        <button class="btn filled sm" id="btn-start" type="button">▶ เริ่มทั้งหมด</button>
+      </div>
+      <div class="jobs-card">
+        <div class="table-wrap">
+          <table class="jobs">
+            <thead><tr>
+              <th scope="col" class="col-pick"><input type="checkbox" id="select-all" aria-label="เลือกทั้งหมด"></th>
+              <th scope="col">สินค้า</th><th scope="col" class="col-status">สถานะ</th><th scope="col" class="col-steps">ความคืบหน้า</th>
+              <th scope="col" class="col-time">อัปเดต</th><th scope="col" class="col-act">จัดการ</th>
+            </tr></thead>
+            <tbody id="jobs"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="jobs-empty">
+          <p class="empty-title">ยังไม่มีงาน</p>
+          <p>วางลิงก์สินค้า Shopee ด้านบน แล้วกด "เพิ่มเข้าคิว"</p>
+        </div>
+      </div>
+
+      <div class="selectbar" id="selectbar" role="region" aria-label="จัดการงานที่เลือก" hidden>
+        <b id="select-count">เลือก 0 งาน</b>
+        <button class="btn sm" id="btn-delete-selected" type="button">ลบ</button>
+        <button class="btn sm" id="btn-clear-selection" type="button">ยกเลิกเลือก</button>
+        <button class="btn sm go" id="btn-start-selected" type="button">▶ เริ่มที่เลือก</button>
+      </div>
+    </section>
+
+    <!-- ================= reels waiting queue ================= -->
+    <section class="view" id="view-reels" hidden>
+      <div class="reels-top">
+        <span class="folder-chip">
+          <span aria-hidden="true">📁</span>
+          <span id="reels-folder-status">Downloads\ShopFlowV1</span>
+          <button class="icon-btn" id="btn-reels-sync" type="button" title="รีเฟรชคลังคลิป" aria-label="รีเฟรชคลังคลิป">↻</button>
+          <button class="icon-btn" id="btn-reels-pick" type="button" title="เลือกโฟลเดอร์" aria-label="เลือกโฟลเดอร์" hidden>⋯</button>
+        </span>
+        <button class="btn tonal sm" id="btn-reels-grant" type="button" hidden>อนุญาตเข้าถึงโฟลเดอร์</button>
+        <button class="btn tonal sm" id="btn-reels-toggle-upload" type="button">⬆ อัปโหลดวิดีโอ (เข้าคลัง)</button>
+        <button class="btn filled sm" id="btn-open-sidepanel-reels" type="button">🚀 เปิด Slide-bar โพสต์วิดีโอ</button>
+        <input type="file" id="reels-upload-files" accept="video/mp4,video/*" multiple hidden>
+        <span class="fb-chip" id="reels-fb-status" hidden></span>
+        <span class="grow"></span>
+        <span class="supporting small">คลิปที่โพสต์แล้วย้ายไป trash/ และลบเองหลัง 24 ชม.</span>
+      </div>
+
+      <div class="live-bar" id="reels-live-status" role="status" aria-live="polite" hidden></div>
+
+      <div class="lib-layout">
+        <!-- left rail: where clips are (library / pages) -->
+        <nav class="rail" id="reels-rail" aria-label="คลังวิดีโอและเพจ" hidden></nav>
+
+        <div class="lib-mid">
+          <div class="mid-head">
+            <h2 id="reels-view-title">📦 คลังวิดีโอ</h2>
+            <span class="sub" id="reels-view-sub"></span>
+            <span class="grow"></span>
+            <button class="btn filled sm" id="btn-reels-multi" type="button" hidden>🚀 โพสต์หลายเพจพร้อมกัน</button>
+          </div>
+          <div class="flow-hint" id="reels-steps" hidden></div>
+
+          <!-- library only: send captioned clips to pages automatically -->
+          <div class="auto-card" id="reels-auto-card" hidden>
+            <div class="txt"><b id="reels-auto-title">🎲 ส่งเข้าเพจอัตโนมัติ</b><span id="reels-auto-text"></span></div>
+            <label class="switch" title="เปิด/ปิด ส่งเข้าเพจอัตโนมัติ"><input type="checkbox" id="reels-auto-assign"><span class="track"><span class="thumb"></span></span></label>
+          </div>
+
+          <div class="r-filter">
+            <div class="seg" role="group" aria-label="กรองคลิป" id="reels-tabs"></div>
+            <span class="grow"></span>
+            <label class="selall"><input type="checkbox" id="reels-select-all"> <span>เลือกทั้งหมด</span></label>
+          </div>
+
+          <div class="reels-grid" id="reels-list" role="list" aria-label="คลิป"></div>
+          <div class="empty" id="reels-empty">
+            <p class="empty-title">ยังไม่มีคลิปในหมวดนี้</p>
+            <p id="reels-empty-text">เลือกโฟลเดอร์ด้านบน เมื่อสร้างวิดีโอเสร็จ ระบบจะเซฟ .mp4 + .json พร้อมแคปชั่นมาที่นี่อัตโนมัติ</p>
+          </div>
+        </div>
+
+        <aside class="reels-side">
+          <div class="side-card" id="reels-preview-box" hidden></div>
+          <div class="side-card">
+            <div class="row space"><h2>ตารางโพสต์</h2><span class="supporting small" id="timeline-count"></span></div>
+            <div class="timeline" id="reels-timeline"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- selection bar: library clips → send to pages · page clips → post -->
+      <div class="selectbar reels-bar" id="reels-publish-bar" role="region" aria-label="จัดการคลิปที่เลือก" hidden>
+        <b id="reels-selected-count">เลือก 0 คลิป</b>
+        <span class="vsep" aria-hidden="true"></span>
+        <div class="grp" id="bar-send" role="group" aria-label="ส่งเข้าเพจ">
+          <select id="reels-assign-target" aria-label="เลือกเพจ"></select>
+          <button class="btn sm go" id="btn-reels-assign" type="button">📌 ส่งเข้าเพจนี้</button>
+          <span class="cap">หรือ</span>
+          <button class="btn sm go" id="btn-reels-random" type="button">🎲 สุ่มเข้าทุกเพจ</button>
+        </div>
+        <div class="grp" id="bar-post" role="group" aria-label="โพสต์">
+          <select id="reels-post-mode" aria-label="รูปแบบการโพสต์">
+            <option value="now">โพสต์เลย ทยอยลง</option>
+            <option value="schedule">ตั้งเวลาเริ่ม</option>
+          </select>
+          <input type="datetime-local" id="reels-schedule-at" hidden aria-label="เวลาเริ่มโพสต์">
+          <label class="inline">ห่าง <input type="number" id="reels-interval-min" min="1" max="1440" step="1" aria-label="ห่างกัน (นาที)"> นาที</label>
+          <button class="btn sm go" id="btn-reels-publish" type="button">🚀 โพสต์</button>
+          <span class="vsep" aria-hidden="true"></span>
+          <select id="reels-move-target" aria-label="ย้ายไปเพจ"></select>
+          <button class="btn sm" id="btn-reels-back" type="button">↩ ส่งกลับคลัง</button>
+        </div>
+        <span class="vsep" aria-hidden="true"></span>
+        <div class="grp">
+          <button class="btn sm" id="btn-reels-regen-selected" type="button">✨ คิดแคปชั่นใหม่</button>
+          <button class="btn sm" id="btn-reels-delete-selected" type="button">🗑 ลบ</button>
+        </div>
+        <button class="btn sm" id="btn-reels-clear-selection" type="button" title="ยกเลิกเลือก" aria-label="ยกเลิกเลือก">✕</button>
+        <div class="bar-note" id="reels-schedule-preview" hidden></div>
+      </div>
+
+      <!-- video popup modal -->
+      <dialog class="cap-dialog" id="reels-video-dialog" aria-labelledby="reels-preview-title" style="max-width:420px;">
+        <div class="cap-dialog-head">
+          <div style="min-width:0;flex:1;">
+            <div class="supporting small">ตัวอย่างวิดีโอ</div>
+            <h2 id="reels-preview-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">ตัวอย่างวิดีโอ</h2>
+          </div>
+          <button class="icon-btn" id="btn-reels-close-preview" type="button" title="ปิดตัวอย่าง" aria-label="ปิดตัวอย่าง">✕</button>
+        </div>
+        <video id="reels-preview-video" controls playsinline style="width:100%;max-height:72vh;border-radius:12px;background:#000;display:block;"></video>
+      </dialog>
+
+      <!-- post several pages at once -->
+      <dialog class="cap-dialog multi" id="multi-dialog" aria-labelledby="multi-title"><div id="multi-body"></div></dialog>
+    </section>
+
+    <!-- ================= page settings ================= -->
+    <section class="view" id="view-pages" hidden>
+      <div class="pages-wrap">
+        <div class="row" style="gap:10px;align-items:baseline;margin-bottom:12px;">
+          <h2 style="margin:0;">ตั้งค่าเพจ</h2>
+          <span class="supporting" id="pages-count"></span>
+        </div>
+
+        <div class="pages-cols">
+        <div class="pages-main">
+        <div class="add-card">
+          <b>＋ เพิ่มเพจ Facebook</b>
+          <div class="add-row">
+            <div class="text-field">
+              <label for="fb-page-id">Facebook Page ID</label>
+              <input type="text" id="fb-page-id" placeholder="เช่น 102938475610293" autocomplete="off">
+            </div>
+            <div class="text-field">
+              <label for="fb-page-token">Page Access Token</label>
+              <input type="password" id="fb-page-token" placeholder="EAA..." autocomplete="off">
+            </div>
+          </div>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn filled sm" id="btn-add-fb-page" type="button">＋ เพิ่มเพจ</button>
+            <button class="btn tonal sm" id="btn-test-fb" type="button">ทดสอบ Token</button>
+            <span class="supporting small" id="fb-test-result" aria-live="polite">ต้องมีสิทธิ์ <code>pages_show_list</code> <code>pages_read_engagement</code> และ <code>pages_manage_posts</code></span>
+          </div>
+        </div>
+
+        <h3 class="pg-list-h" id="fb-pages-title">เพจที่เชื่อมอยู่</h3>
+        <p class="supporting small" style="margin:0 0 10px;">ปิดใช้งานชั่วคราว = ระบบจะไม่ส่งคลิปเข้าเพจนี้ ไม่โพสต์ลงเพจนี้ และเพจนี้จะไม่แสดงในหน้ารอโพสต์ คลิปเดิมของเพจยังอยู่ เปิดอีกครั้งก็กลับมาเหมือนเดิม</p>
+        <div id="fb-pages-list" class="pg-set"></div>
+        </div>
+
+        <aside class="pages-side">
+        <form class="set-form add-card" id="fb-form">
+          <b>การโพสต์</b>
+          <div class="text-field">
+            <label for="fb-interval-min">ระยะห่างระหว่างคลิปในเพจเดียวกัน (นาที)</label>
+            <input type="number" id="fb-interval-min" min="1" max="1440" step="1" inputmode="numeric">
+            <small class="supporting">ต่ำสุด 1 นาที (Facebook จำกัดไม่ให้เพจเดียวโพสต์ 10 คลิปใน 5 นาที) · แนะนำ 15–30 นาที เพื่อลดโอกาสโดนจำกัดการมองเห็น</small>
+          </div>
+          <div class="text-field">
+            <label for="fb-after-post">จัดการไฟล์วิดีโอหลังโพสต์สำเร็จ</label>
+            <select id="fb-after-post">
+              <option value="trash">ย้ายลงถังขยะ (ลบเองหลัง 24 ชม.)</option>
+              <option value="delete">ลบทิ้งทันทีหลังโพสต์</option>
+            </select>
+          </div>
+          <div class="row savebar">
+            <button class="btn filled" id="btn-save-fb" type="submit">บันทึกการตั้งค่าโพสต์</button>
+          </div>
+        </form>
+        </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= settings ================= -->
+    <section class="view" id="view-settings" hidden>
+      <div class="set-wrap">
+        <nav class="set-nav" aria-label="หมวดการตั้งค่า">
+          <button type="button" class="set-nav-item" data-sec="run"><span class="ic" aria-hidden="true">🎬</span><span class="lbl">การสร้างวิดีโอ</span><span class="st" id="st-run" aria-hidden="true"></span></button>
+          <button type="button" class="set-nav-item" data-sec="ai"><span class="ic" aria-hidden="true">✨</span><span class="lbl">AI คิดแคปชั่น</span><span class="st" id="st-ai" aria-hidden="true"></span></button>
+          <button type="button" class="set-nav-item" data-sec="folder" hidden><span class="ic" aria-hidden="true">📁</span><span class="lbl">โฟลเดอร์เก็บคลิป</span><span class="st" id="st-folder" aria-hidden="true"></span></button>
+          <button type="button" class="set-nav-item" data-sec="prompts"><span class="ic" aria-hidden="true">📝</span><span class="lbl">Prompt แต่ละฉาก</span><span class="st" id="st-prompts" aria-hidden="true"></span></button>
+          <button type="button" class="set-nav-item" data-sec="metaai-prompt"><span class="ic" aria-hidden="true">🤖</span><span class="lbl">Prompt Meta AI</span><span class="st" id="st-metaai-prompt" aria-hidden="true"></span></button>
+          <button type="button" class="set-nav-item" data-sec="backup"><span class="ic" aria-hidden="true">💾</span><span class="lbl">สำรอง / ย้ายเครื่อง</span><span class="st" id="st-backup" aria-hidden="true"></span></button>
+          <div class="set-nav-sep" role="presentation"></div>
+          <button type="button" class="set-nav-item" data-sec="log"><span class="ic" aria-hidden="true">≡</span><span class="lbl">Log</span><span class="st" id="st-log" aria-hidden="true"></span></button>
+        </nav>
+        <div class="set-panel">
+        <div class="set-sec" data-sec="run" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">🎬</span> การสร้างวิดีโอ</h2>
+            <span class="tag" id="tag-run" hidden></span>
+          </div>
+          <p class="supporting set-desc">โมเดลวิดีโอและจำนวนงานที่ทำพร้อมกัน — ใช้กับงานที่ยังไม่เริ่มสร้างคลิป</p>
+      <form class="set-form" id="run-form">
+        <div class="text-field">
+          <label for="video-model">โมเดลวิดีโอ</label>
+          <select id="video-model"></select>
+          <small class="supporting" id="video-model-note"></small>
+        </div>
+        <div class="text-field">
+          <label for="concurrency">จำนวนงานที่รันพร้อมกัน</label>
+          <input type="number" id="concurrency" min="1" max="10" step="1" inputmode="numeric">
+          <small class="supporting">ทุกงานใช้แท็บ Flow เดียวกัน</small>
+        </div>
+        <label class="switch" hidden>
+          <input type="checkbox" id="append-info" role="switch">
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span>ใส่รายละเอียดสินค้าต่อท้าย prompt อัตโนมัติ </span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="generate-review-image" role="switch">
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span>เจนรูปคนรีวิวสินค้าก่อนสร้างวิดีโอ (ใช้รูปที่ได้ไปเจนคลิปแทนรูปสินค้าตรงๆ)</span>
+        </label>
+        <label class="switch" hidden>
+          <input type="checkbox" id="use-spite-prompt" role="switch" checked>
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span>ใช้ Selection &amp; Prompt แบบ AI_Spite (กำหนดสไตล์/ตัวละคร/ฉาก/เสียง/ข้อความได้)</span>
+        </label>
+        <div id="spite-direction-box" style="display:grid;gap:12px;padding:12px;border:1px solid var(--outline-variant);border-radius:var(--radius-l);background:var(--surface-1);">
+          <div class="text-field" style="max-width:none;margin:0;">
+            <label for="text-mode">โหมดข้อความบนภาพ/คลิป</label>
+            <select id="text-mode"></select>
+          </div>
+          <div id="direction-fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"></div>
+          <div class="text-field" style="max-width:none;margin:0;">
+            <label for="extra-prompt">คำสั่งเพิ่มเติม (Extra Prompt — ไม่บังคับ)</label>
+            <textarea id="extra-prompt" rows="2" placeholder="เช่น เน้นโทนอบอุ่น หรือระบุจุดที่อยากให้พูดเพิ่ม..."></textarea>
+          </div>
+        </div>
+        <small class="supporting">ค่าที่บันทึกจะจำไว้ใน extension และใช้กับงานที่ยังไม่ได้เริ่มสร้างคลิป</small>
+        <div class="row savebar"><button class="btn filled" id="btn-save-run" type="submit">บันทึก</button><span class="supporting" id="run-saved" aria-live="polite"></span></div>
+      </form>
+        </div>
+        <div class="set-sec" data-sec="ai" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">✨</span> AI คิดแคปชั่น</h2>
+            <span class="tag" id="tag-ai" hidden></span>
+          </div>
+      <form class="set-form" id="gemini-form">
+        <p class="supporting">เลือกผู้ให้บริการ AI แล้วใส่ API Key ของเจ้านั้น — ถ้าเว้นว่างไว้ ระบบจะใช้เทมเพลตแคปชั่นสำรองจากข้อมูลสินค้าแทน</p>
+        <div class="provider-pick" role="radiogroup" aria-label="ผู้ให้บริการ AI" id="caption-provider">
+          <label><input type="radio" name="caption-provider" value="gemini"> <span><b>Google Gemini</b><small>aistudio.google.com</small></span></label>
+          <label><input type="radio" name="caption-provider" value="openai"> <span><b>OpenAI</b><small>platform.openai.com</small></span></label>
+          <label><input type="radio" name="caption-provider" value="openrouter"> <span><b>OpenRouter</b><small>openrouter.ai · รวมหลายโมเดล</small></span></label>
+        </div>
+
+        <fieldset class="provider-fields" data-provider="gemini">
+          <div class="text-field">
+            <label for="gemini-api-key">Gemini API Key</label>
+            <input type="password" id="gemini-api-key" placeholder="AIza..." autocomplete="off">
+          </div>
+          <div class="text-field">
+            <label for="gemini-model">โมเดล Gemini</label>
+            <select id="gemini-model">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (แนะนำ — เร็วและประหยัด)</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (เบาและเร็วสุด)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (รุ่นใหม่ — เร็วและประหยัด)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            </select>
+            <small class="supporting">หากโมเดลที่เลือกติดโควตาหรือล่ม ระบบจะสลับไปใช้โมเดล Gemini สำรองให้อัตโนมัติ</small>
+          </div>
+        </fieldset>
+
+        <fieldset class="provider-fields" data-provider="openai" hidden>
+          <div class="text-field">
+            <label for="openai-api-key">OpenAI API Key</label>
+            <input type="password" id="openai-api-key" placeholder="sk-..." autocomplete="off">
+          </div>
+          <div class="text-field">
+            <label for="openai-model">โมเดล OpenAI</label>
+            <input type="text" id="openai-model" list="openai-models" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
+            <datalist id="openai-models">
+              <option value="gpt-4o-mini"></option>
+              <option value="gpt-4o"></option>
+              <option value="gpt-4.1-mini"></option>
+              <option value="gpt-4.1"></option>
+            </datalist>
+            <small class="supporting">พิมพ์ชื่อโมเดลอื่นที่บัญชีใช้ได้ก็ได้</small>
+          </div>
+        </fieldset>
+
+        <fieldset class="provider-fields" data-provider="openrouter" hidden>
+          <div class="text-field">
+            <label for="openrouter-api-key">OpenRouter API Key</label>
+            <input type="password" id="openrouter-api-key" placeholder="sk-or-..." autocomplete="off">
+          </div>
+          <div class="text-field">
+            <label for="openrouter-model">โมเดล OpenRouter</label>
+            <input type="text" id="openrouter-model" list="openrouter-models" placeholder="google/gemini-2.5-flash" autocomplete="off" spellcheck="false">
+            <datalist id="openrouter-models">
+              <option value="google/gemini-2.5-flash"></option>
+              <option value="openai/gpt-4o-mini"></option>
+              <option value="anthropic/claude-sonnet-4"></option>
+              <option value="deepseek/deepseek-chat"></option>
+            </datalist>
+            <small class="supporting">ใช้ชื่อแบบ <code>ผู้ให้บริการ/โมเดล</code> ตามหน้า openrouter.ai/models</small>
+          </div>
+        </fieldset>
+
+        <div class="text-field">
+          <div class="row space">
+            <label for="caption-prompt">ตัวอย่างแคปชั่นที่ต้องการ (AI จะคิดแคปชั่นตามรูปแบบนี้)</label>
+            <span class="tag" id="caption-prompt-tag">ค่าเริ่มต้น</span>
+          </div>
+          <textarea id="caption-prompt" rows="10" spellcheck="false" placeholder="วางตัวอย่างแคปชั่นที่อยากให้ AI เขียนตาม..."></textarea>
+          <small class="supporting">วางตัวอย่างแคปชั่นสไตล์ที่ชอบได้เลย — หากไม่ได้ใส่ API Key ระบบจะใช้แคปชั่น Default ปัจจุบันแทน</small>
+        </div>
+        <pre class="caption-test" id="caption-test-result" aria-live="polite" hidden></pre>
+        <div class="row savebar">
+          <button class="btn filled" id="btn-save-gemini" type="submit">บันทึก</button>
+          <button class="btn tonal" id="btn-test-caption" type="button">ทดสอบสร้างแคปชั่น</button>
+          <button class="btn outlined" id="btn-reset-caption-prompt" type="button">คืนค่าตัวอย่างเริ่มต้น</button>
+        </div>
+      </form>
+        </div>
+        <div class="set-sec" data-sec="folder" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">📁</span> โฟลเดอร์เก็บคลิป</h2>
+            <span class="tag" id="tag-folder" hidden></span>
+          </div>
+      <div class="set-form">
+        <p class="supporting">เลือกโฟลเดอร์บนเครื่องเพื่อให้ระบบเซฟวิดีโอคู่กับไฟล์ <code>.json</code> (เก็บแคปชั่นและลิงก์สินค้า) และดึงมาแสดงในหน้า <strong>รอโพสต์</strong> · คลิปที่โพสต์แล้วจะย้ายไปโฟลเดอร์ <code>trash/</code> และลบอัตโนมัติหลัง 24 ชม.</p>
+        <div class="row">
+          <button class="btn tonal" id="btn-pick-folder" type="button">📁 เลือกโฟลเดอร์ปลายทาง</button>
+          <button class="btn outlined danger" id="btn-settings-clear-trash" type="button" disabled>🗑️ เคลียร์แคช (0)</button>
+          <span class="supporting" id="settings-folder-status">ยังไม่ได้เลือกโฟลเดอร์</span>
+        </div>
+      </div>
+        </div>
+        <div class="set-sec" data-sec="prompts" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">📝</span> Prompt แต่ละฉาก</h2>
+            <span class="tag" id="tag-prompts" hidden></span>
+          </div>
+      <div class="set-form">
+        <p class="supporting">รูปคนรีวิว = เจนรูปคนถือสินค้าจากรูป Shopee ก่อน · ฉาก 1 = คลิปแรก · ฉาก 2 = คลิปต่อจากคลิปแรก</p>
+        <div id="image-prompt-box"></div>
+        <div id="prompts"></div>
+      </div>
+        </div>
+        <div class="set-sec" data-sec="metaai-prompt" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">🤖</span> Prompt Meta AI</h2>
+            <span class="tag" id="tag-metaai-prompt" hidden></span>
+          </div>
+          <p class="supporting set-desc">ใส่ <code>{{ชื่อสินค้า}}</code> แทนตำแหน่งชื่อสินค้า<br>ใส่ <code>{{ลิงก์สินค้า}}</code> แทนตำแหน่งลิงก์สินค้า</p>
+          <form class="set-form" id="metaai-prompt-form">
+            <div class="text-field">
+              <label for="metaai-concurrency">จำนวนงาน Meta AI ที่รันพร้อมกัน (1–10 ช่อง)</label>
+              <input type="number" id="metaai-concurrency" min="1" max="10" step="1" inputmode="numeric">
+              <small class="supporting">แต่ละช่องจะเปิด/ใช้แท็บ <code>meta.ai</code> แยกกันคนละแท็บอัตโนมัติ (พอได้ฉาก 2 แล้วปลดล็อกแท็บไปเริ่มงานถัดไปทันทีระหว่างรอรวมคลิป)</small>
+            </div>
+            <div class="text-field" style="max-width:none;">
+              <label for="metaai-plan-prompt">1. Prompt วางแผน (ส่งพร้อมรูปสินค้า)</label>
+              <textarea id="metaai-plan-prompt" rows="4" spellcheck="false" placeholder="วางแผนสร้างคลิป AI โฆษณาความยาว 20 วิ 2 ฉากต่อกัน ขนาดวิดีโอ 9:16 เสียงภาษาไทย ฉากแรกอย่าพึ่งมีป้ายขึ้น ให้ไปขึ้นท้ายฉาก 2&#10;สินค้า : {{ลิงก์สินค้า}}&#10;{{ชื่อสินค้า}}&#10;&#10;วางแผนเฉยๆ อย่าพึ่งทำคลิป"></textarea>
+            </div>
+            <div class="text-field" style="max-width:none;">
+              <label for="metaai-scene1-prompt">2. Prompt ฉาก 1</label>
+              <textarea id="metaai-scene1-prompt" rows="3" spellcheck="false" placeholder="ทำวิดีโอฉาก 1 ได้เลย ขอแบบสมเหตุสมผลกับสินค้า"></textarea>
+            </div>
+            <div class="text-field" style="max-width:none;">
+              <label for="metaai-scene2-prompt">3. Prompt ฉาก 2</label>
+              <textarea id="metaai-scene2-prompt" rows="3" spellcheck="false" placeholder="ทำฉากที่ 2 ได้เลย สินค้าตัวเดิม ฉากเดิม ตัวละครเดิมของฉาก 1 วิดีโอสถาณะการณ์ควรต่อจากฉากที่ 1 ส่วนท้ายคลิปคิดให้เลย"></textarea>
+            </div>
+            <div class="row savebar">
+              <button class="btn filled" id="btn-save-metaai-prompt" type="submit">บันทึก</button>
+              <button class="btn tonal" id="btn-reset-metaai-prompt" type="button">คืนค่าเริ่มต้น (ตาม HAR)</button>
+              <span class="supporting" id="metaai-prompt-saved" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+        <div class="set-sec" data-sec="backup" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">💾</span> สำรอง / ย้ายเครื่อง</h2>
+            <span class="tag" id="tag-backup" hidden></span>
+          </div>
+      <div class="set-form">
+        <p class="supporting">ระบบจะบันทึกไฟล์ <code>ShopFlowV1-settings.json</code> (รวมโมเดล, Prompt, AI API, Facebook API) ลงในโฟลเดอร์ที่เลือกไว้ให้อัตโนมัติทุกครั้งที่กดบันทึก — หาก Extension มีปัญหาหรือลงใหม่ สามารถกดดึงค่าจากโฟลเดอร์เดิมกลับมาใช้ได้ทันที</p>
+        <div class="row" style="flex-wrap:wrap;">
+          <button class="btn filled" id="btn-restore-folder-settings" type="button">📂 ดึงค่าจากโฟลเดอร์เดิม</button>
+          <button class="btn tonal" id="btn-export-settings" type="button">บันทึกค่าเป็น .json</button>
+          <label class="btn outlined" for="import-file">โหลดค่าจาก .json</label>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+          <span class="supporting" id="import-result" aria-live="polite"></span>
+        </div>
+      </div>
+        </div>
+        <div class="set-sec" data-sec="log" hidden>
+          <div class="set-head">
+            <h2><span aria-hidden="true">≡</span> Log</h2>
+            <span class="tag" id="tag-log" hidden></span>
+          </div>
+          <p class="supporting set-desc">ข้อความการทำงานและ error ล่าสุด</p>
+      <div class="set-form">
+        <div class="row"><button class="btn outlined sm" id="btn-clear-log">ล้าง Log</button></div>
+        <div class="log" id="log" role="log" aria-live="off"></div>
+      </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= history ================= -->
+    <section class="view" id="view-history" hidden>
+      <div class="surface">
+        <div class="row space">
+          <h2>ประวัติ <span class="supporting" id="history-count"></span></h2>
+          <div class="row">
+            <input type="search" id="history-search" placeholder="ค้นหาเลขออเดอร์ / ชื่อสินค้า / ลิงก์" aria-label="ค้นหาในประวัติ">
+            <button class="btn outlined sm danger" id="btn-clear-history" type="button" disabled>ล้างประวัติ</button>
+          </div>
+        </div>
+        <p class="supporting">ทุกออเดอร์ที่เคยกดเริ่มทำ เรียงจากล่าสุด — ยังอยู่แม้ลบงานออกจากคิวแล้ว</p>
+        <div class="table-wrap">
+          <table class="history">
+            <thead><tr><th scope="col">เลขออเดอร์</th><th scope="col">ชื่อสินค้า</th><th scope="col">ลิงก์สินค้า</th><th scope="col">เวลาเริ่มงาน</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="history-empty" hidden>ยังไม่มีประวัติ — งานจะขึ้นที่นี่เมื่อกดเริ่ม</p>
+      </div>
+    </section>
+
+    <!-- ================= log ================= -->
+  </main>
+
+  <dialog class="cap-dialog" id="caption-dialog" aria-labelledby="caption-dialog-title">
+    <div class="cap-dialog-head">
+      <div>
+        <div class="supporting small">แคปชั่น</div>
+        <h2 id="caption-dialog-title">ชื่อคลิป</h2>
+      </div>
+      <button class="icon-btn" id="caption-x" type="button" title="ปิด" aria-label="ปิด">✕</button>
+    </div>
+    <p class="cap-dialog-note" id="caption-dialog-note" hidden></p>
+    <textarea id="caption-dialog-text" rows="12" spellcheck="false" readonly aria-label="แคปชั่น"></textarea>
+    <div class="cap-tools"><span id="caption-dialog-count"></span><span id="caption-dialog-state" class="ok-text"></span></div>
+    <div class="cap-dialog-actions">
+      <button class="btn text sm" id="caption-copy" type="button">คัดลอก</button>
+      <button class="btn text sm" id="caption-regen" type="button">✨ คิดใหม่ด้วย AI</button>
+      <span class="grow"></span>
+      <button class="btn outlined sm" id="caption-close" type="button">ปิด</button>
+      <button class="btn filled sm" id="caption-edit" type="button">✏️ แก้ไข</button>
+      <button class="btn outlined sm" id="caption-cancel" type="button" hidden>ยกเลิก</button>
+      <button class="btn filled sm" id="caption-save" type="button" hidden>บันทึก</button>
+    </div>
+  </dialog>
+
+  <dialog class="cap-dialog" id="caption-api-dialog" aria-labelledby="cap-api-title">
+    <div class="cap-dialog-head">
+      <h2 id="cap-api-title" style="color:var(--err);">⚠️ API ไม่ตอบสนองหรือเงินหมด</h2>
+    </div>
+    <p style="margin:0 0 8px;font-weight:600;">API ไม่ตอบสนองหรือ เงินหมด ต้องการใช้แบบไม่ใช้ API หรือไม่</p>
+    <pre class="caption-test bad" id="caption-api-error-detail" style="margin:0 0 14px;white-space:pre-wrap;"></pre>
+    <div class="cap-dialog-actions">
+      <button class="btn outlined sm" id="btn-cap-api-cancel" type="button">หยุดเพื่อตรวจสอบ API</button>
+      <span class="grow"></span>
+      <button class="btn filled sm" id="btn-cap-api-fallback" type="button">ใช้แบบไม่ใช้ API (เทมเพลตสำรอง)</button>
+    </div>
+  </dialog>
+
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

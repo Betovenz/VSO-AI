@@ -1,0 +1,9 @@
+{
+  "name": "com.flow2face.bridge",
+  "description": "Flow2Face Shared Folder Bridge Launcher",
+  "path": "c:\\Users\\Betovenz\\Documents\\Test\\VSO_ai\\bridge\\native-host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://odngibaphgglhgagcpabkobejmecbblj/"
+  ]
+}

@@ -16,6 +16,8 @@ import { getLicense } from "./license.js";
 const listeners = new Set();
 let flowTimer = null;
 let reelsPublishInFlight = false;
+let pendingCaptionDecision = null;
+let useFallbackCaptionForSession = false;
 
 function shopeeLinks(text) {
   const out = [];
@@ -102,6 +104,16 @@ export async function start() {
   store.log(`เปิด Flow2Face (extension v${chrome.runtime.getManifest().version})${orphans ? ` — พบงานค้าง ${orphans} งาน ตั้งเป็นไม่สำเร็จแล้ว` : ""}`);
   runner.setOnChange(emit);
   runner.setOnReelSaved(() => autoAssignIfOn());
+  runner.setOnCaptionApiError(async ({ jobId, orderNumber, error }) => {
+    if (useFallbackCaptionForSession) return "fallback";
+    if (!pendingCaptionDecision) {
+      let resolveFn;
+      const promise = new Promise((resolve) => { resolveFn = resolve; });
+      pendingCaptionDecision = { promise, resolve: resolveFn };
+      for (const fn of listeners) fn("caption-api-error", { jobId, orderNumber, error });
+    }
+    return pendingCaptionDecision.promise;
+  });
   // Clips scheduled on Facebook leave the folder once their time has passed.
   void finishDueReels();
   setInterval(() => void finishDueReels(), 60_000);
@@ -267,9 +279,20 @@ export async function call(path, body = {}) {
     case "/api/queue/stop":
       runner.stopQueue();
       return { ok: true };
+    case "/api/caption/api-decision": {
+      const useFallback = Boolean(body?.useFallback);
+      if (useFallback) useFallbackCaptionForSession = true;
+      const cur = pendingCaptionDecision;
+      pendingCaptionDecision = null;
+      if (cur?.resolve) cur.resolve(useFallback ? "fallback" : "cancel");
+      return { ok: true, useFallback };
+    }
     case "/api/settings":
       store.updateSettings(body);
       await store.flushNow();
+      if (body.captionProvider !== undefined || body.geminiApiKey !== undefined || body.openaiApiKey !== undefined || body.openrouterApiKey !== undefined) {
+        useFallbackCaptionForSession = false;
+      }
       if (body.concurrency !== undefined) runner.startQueue();
       if (body.fbPageId !== undefined || body.fbPageToken !== undefined) void resolveFbPageName();
       void autoBackupSettings();

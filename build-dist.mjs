@@ -66,7 +66,22 @@ function walk(dir) {
   return files;
 }
 
-rmSync(OUT, { recursive: true, force: true });
+function cleanDir(dir) {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch (err) {
+    if (err?.code !== "EPERM" && err?.code !== "EBUSY") throw err;
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      try {
+        if (statSync(full).isDirectory()) cleanDir(full);
+        else rmSync(full, { force: true });
+      } catch { /* ignore locked folder handle on Windows */ }
+    }
+  }
+}
+
+cleanDir(OUT);
 mkdirSync(OUT, { recursive: true });
 
 let obfuscated = 0;
@@ -87,6 +102,24 @@ for (const srcFile of walk(SRC)) {
 }
 
 const outName = relative(root, OUT);
+// Include bridge scripts & launchers alongside the built extension so distributing
+// extension-dist/ carries everything needed for cross-Chrome sync.
+for (const relFile of [
+  "start-bridge.bat",
+  "install-native-host.bat",
+  join("bridge", "folder-bridge.mjs"),
+  join("bridge", "native-host.mjs"),
+  join("bridge", "install-native-host.mjs"),
+]) {
+  const srcExtra = join(root, relFile);
+  const dstExtra = join(OUT, relFile);
+  if (statSync(srcExtra, { throwIfNoEntry: false })) {
+    mkdirSync(dirname(dstExtra), { recursive: true });
+    copyFileSync(srcExtra, dstExtra);
+    copied += 1;
+  }
+}
+
 console.log(`\n  เสร็จแล้ว → ${outName}/`);
 console.log(`  โค้ด .js ที่ซ่อนแล้ว: ${obfuscated} ไฟล์ · ไฟล์อื่นที่คัดลอก: ${copied} ไฟล์`);
 console.log(`\n  โหลด extension จากโฟลเดอร์ ${outName} (Load unpacked) ได้เลย\n`);
