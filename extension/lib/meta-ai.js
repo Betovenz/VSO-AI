@@ -15,10 +15,10 @@ export const DEFAULT_META_AI_PLAN_PROMPT =
   "วางแผนเฉยๆ อย่าพึ่งทำคลิป";
 
 export const DEFAULT_META_AI_SCENE1_PROMPT =
-  "ทำวิดีโอฉาก 1 ได้เลย ขอแบบสมเหตุสมผลกับสินค้า";
+  "สร้างวิดีโอฉาก 1 ตามแผนข้างบนได้เลย ขนาดวิดีโอ 9:16 เสียงพูดภาษาไทย ขอแบบสมเหตุสมผลกับสินค้าในรูป";
 
 export const DEFAULT_META_AI_SCENE2_PROMPT =
-  "ทำฉากที่ 2 ได้เลย สินค้าตัวเดิม ฉากเดิม ตัวละครเดิมของฉาก 1 วิดีโอสถาณะการณ์ควรต่อจากฉากที่ 1 ส่วนท้ายคลิปคิดให้เลย";
+  "สร้างวิดีโอฉาก 2 ต่อจากฉาก 1 ตามแผนข้างบนได้เลย สินค้าตัวเดิม ฉากเดิม ตัวละครเดิม ขนาดวิดีโอ 9:16 เสียงพูดภาษาไทย วิดีโอสถานการณ์ควรต่อจากฉากที่ 1 ส่วนท้ายคลิปขึ้นป้ายข้อความตามแผน";
 
 export async function findMetaAiTab() {
   const tabs = await chrome.tabs.query({ url: "https://www.meta.ai/*" });
@@ -29,21 +29,48 @@ export async function findAllMetaAiTabs() {
   return chrome.tabs.query({ url: "https://www.meta.ai/*" });
 }
 
-export async function allocateMetaAiTab(busyTabIds = new Set(), { signal } = {}) {
-  const tabs = await findAllMetaAiTabs();
-  const free = tabs.find((t) => t?.id && !busyTabIds.has(t.id));
-  if (free) return free;
+let allocLock = Promise.resolve();
+const createdMetaAiTabIds = new Set();
 
-  const tab = await chrome.tabs.create({ url: META_AI_URL, active: false });
-  const waitDeadline = Date.now() + 15_000;
+export async function closeCreatedMetaAiTabs() {
+  const ids = [...createdMetaAiTabIds];
+  createdMetaAiTabIds.clear();
+  for (const id of ids) {
+    await chrome.tabs.remove(id).catch(() => {});
+  }
+}
+
+async function waitForTabReady(tabId, signal) {
+  const waitDeadline = Date.now() + 20_000;
   while (Date.now() < waitDeadline) {
     if (signal?.aborted) throw new Error("ถูกยกเลิก");
-    await new Promise((r) => setTimeout(r, 600));
-    const cur = await chrome.tabs.get(tab.id).catch(() => null);
+    await new Promise((r) => setTimeout(r, 500));
+    const cur = await chrome.tabs.get(tabId).catch(() => null);
     if (cur?.status === "complete") break;
   }
-  await new Promise((r) => setTimeout(r, 1200));
-  return tab;
+  await new Promise((r) => setTimeout(r, 1500));
+}
+
+export async function allocateMetaAiTab(busyTabIds = new Set(), { signal } = {}) {
+  const run = allocLock.then(async () => {
+    const tabs = await findAllMetaAiTabs();
+    let tab = tabs.find((t) => t?.id && !busyTabIds.has(t.id));
+    if (!tab) {
+      tab = await chrome.tabs.create({ url: META_AI_URL, active: false });
+      createdMetaAiTabIds.add(tab.id);
+      busyTabIds.add(tab.id);
+      await waitForTabReady(tab.id, signal);
+      return tab;
+    }
+    busyTabIds.add(tab.id);
+    if (/\/prompt\//i.test(tab.url || "")) {
+      await chrome.tabs.update(tab.id, { url: META_AI_URL });
+      await waitForTabReady(tab.id, signal);
+    }
+    return tab;
+  });
+  allocLock = run.catch(() => {});
+  return run;
 }
 
 export async function openMetaAiTab() {
@@ -88,19 +115,26 @@ async function runMetaAiTurn({ mode, imageB64, imageMime, prompt, convDocId, exc
     }
   }
 
-  const findComposer = () =>
-    document.querySelector('div[role="textbox"][data-testid="composer-input"][contenteditable="true"]') ||
-    document.querySelector('[data-lexical-editor="true"][role="textbox"]') ||
-    document.querySelector('[role="textbox"][contenteditable="true"]');
+  const isVisible = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 20 && r.height > 10;
+  };
+  const findComposer = () => [
+    document.querySelector('div[role="textbox"][data-testid="composer-input"][contenteditable="true"]'),
+    document.querySelector('[data-lexical-editor="true"][role="textbox"]'),
+    document.querySelector('[role="textbox"][contenteditable="true"]'),
+    ...[...document.querySelectorAll('div[contenteditable="true"]')],
+  ].find(isVisible) || null;
 
   let composer = null;
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 16; i += 1) {
     composer = findComposer();
     if (composer) break;
-    await sleep(300);
+    await sleep(350);
   }
   if (!composer) {
-    return { ok: false, error: "ไม่พบช่องพิมพ์ข้อความบนหน้า Meta AI" };
+    return { ok: false, needFocus: true, error: "ไม่พบช่องพิมพ์ข้อความบนหน้า Meta AI" };
   }
 
   const seenUrls = new Set([
@@ -285,9 +319,9 @@ async function runMetaAiTurn({ mode, imageB64, imageMime, prompt, convDocId, exc
     await fillComposerText(prompt);
   }
 
-  const finalTyped = (composer.tagName === "TEXTAREA" ? composer.value : composer.innerText || "").trim();
+  const finalTyped = (composer.innerText || "").trim();
   if (!finalTyped) {
-    return { ok: false, error: "ไม่สามารถพิมพ์ Prompt ลงช่อง Meta AI ได้" };
+    return { ok: false, needFocus: true, error: "ไม่สามารถพิมพ์ Prompt ลงช่อง Meta AI ได้" };
   }
   await sleep(300);
 
@@ -578,6 +612,9 @@ export async function generateMetaAiVideo({
   if (!tab) {
     onStep?.("กำลังเปิด/เตรียมแท็บ Meta AI…", 0);
     tab = await allocateMetaAiTab(busyTabIds, { signal });
+  } else if (/\/prompt\//i.test(tab.url || "")) {
+    await chrome.tabs.update(tab.id, { url: META_AI_URL });
+    await waitForTabReady(tab.id, signal);
   }
   onTabAllocated?.(tab.id);
   let released = false;
@@ -601,13 +638,32 @@ export async function generateMetaAiVideo({
 
     async function execTurn(args) {
       if (signal?.aborted) throw new Error("ถูกยกเลิก");
-      const res = await chrome.scripting.executeScript({
+      let res = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         world: "MAIN",
         func: runMetaAiTurn,
         args: [args],
       });
-      const out = res?.[0]?.result || { ok: false, error: "ไม่ได้รับผลลัพธ์จากหน้า Meta AI" };
+      let out = res?.[0]?.result || { ok: false, error: "ไม่ได้รับผลลัพธ์จากหน้า Meta AI" };
+      if (!out.ok && out.needFocus) {
+        const [prevTab] = await chrome.tabs.query({ active: true, windowId: tab.windowId }).catch(() => []);
+        try {
+          await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
+          await new Promise((r) => setTimeout(r, 1200));
+          if (signal?.aborted) throw new Error("ถูกยกเลิก");
+          res = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            world: "MAIN",
+            func: runMetaAiTurn,
+            args: [args],
+          });
+          out = res?.[0]?.result || { ok: false, error: "ไม่ได้รับผลลัพธ์จากหน้า Meta AI" };
+        } finally {
+          if (prevTab && prevTab.id !== tab.id) {
+            await chrome.tabs.update(prevTab.id, { active: true }).catch(() => {});
+          }
+        }
+      }
       if (!out.ok) throw new Error(out.error || "Meta AI ทำงานไม่สำเร็จ");
       return out;
     }
@@ -667,6 +723,16 @@ export async function generateMetaAiVideo({
     ]);
     const videoBlob = await mergeVideoBlobs([b1, b2]);
     return { videoBlob, videoUrls: [out1.videoUrl, out2.videoUrl] };
+  } catch (err) {
+    // Auto-close extra/opened Meta AI tab when an error or abort occurs
+    if (tab?.id) {
+      const allTabs = await findAllMetaAiTabs().catch(() => []);
+      if (createdMetaAiTabIds.has(tab.id) || allTabs.length > 1) {
+        createdMetaAiTabIds.delete(tab.id);
+        await chrome.tabs.remove(tab.id).catch(() => {});
+      }
+    }
+    throw err;
   } finally {
     releaseOnce();
   }

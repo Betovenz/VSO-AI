@@ -12,6 +12,7 @@ import {
   findMetaAiTab,
   openMetaAiTab,
   generateMetaAiVideo,
+  closeCreatedMetaAiTabs,
   DEFAULT_META_AI_PLAN_PROMPT,
   DEFAULT_META_AI_SCENE1_PROMPT,
   DEFAULT_META_AI_SCENE2_PROMPT,
@@ -2657,17 +2658,11 @@ async function runSingleMetaAiJob(job) {
   metaAiControllers.add(controller);
   const { signal } = controller;
 
-  let slotReleased = false;
   let allocatedTabId = null;
   metaAiTabSlotsInUse += 1;
 
-  const releaseTabSlot = (tid) => {
+  const releaseTabOnly = (tid) => {
     if (tid) metaAiBusyTabs.delete(tid);
-    if (!slotReleased) {
-      slotReleased = true;
-      metaAiTabSlotsInUse = Math.max(0, metaAiTabSlotsInUse - 1);
-      if (!metaAiStopRequested) void pumpMetaAiQueue();
-    }
   };
 
   job.status = "running";
@@ -2722,7 +2717,7 @@ async function runSingleMetaAiJob(job) {
           void refreshMetaAiStatus();
         },
         onTabRelease: (tid) => {
-          releaseTabSlot(tid || allocatedTabId);
+          releaseTabOnly(tid || allocatedTabId);
         },
         onStep: (msg, stepIdx) => {
           job.note = msg;
@@ -2784,9 +2779,15 @@ async function runSingleMetaAiJob(job) {
     job.updatedAt = Date.now();
   } finally {
     metaAiControllers.delete(controller);
-    releaseTabSlot(allocatedTabId);
+    releaseTabOnly(allocatedTabId);
+    metaAiTabSlotsInUse = Math.max(0, metaAiTabSlotsInUse - 1);
     saveMetaAiJobs();
     renderMetaAiAll();
+    if (!metaAiStopRequested && metaAiJobs.some((j) => j.status === "queued")) {
+      void pumpMetaAiQueue();
+    } else if (metaAiTabSlotsInUse === 0) {
+      void closeCreatedMetaAiTabs().then(() => refreshMetaAiStatus());
+    }
   }
 }
 

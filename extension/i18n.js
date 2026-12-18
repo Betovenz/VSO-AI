@@ -29,19 +29,30 @@
     'ลบ': 'Delete',
     'ยกเลิกเลือก': 'Clear Selection',
     '▶ เริ่มที่เลือก': '▶ Start Selected',
+    'สินค้า': 'Product',
+    'สถานะ': 'Status',
+    'ความคืบหน้า': 'Progress',
+    'อัปเดต': 'Updated',
+    'จัดการ': 'Actions',
     'อนุญาตเข้าถึงโฟลเดอร์': 'Grant Folder Access',
     '⬆ อัปโหลดวิดีโอ (เข้าคลัง)': '⬆ Upload Videos to Library',
     '🚀 เปิด Slide-bar โพสต์วิดีโอ': '🚀 Open Post Sidebar',
+    'คลิปที่โพสต์แล้วย้ายไป trash/ และลบเองหลัง 24 ชม.': 'Published clips move to trash/ and auto-delete after 24h',
     '📦 คลังวิดีโอ': '📦 Video Library',
     '🚀 โพสต์หลายเพจพร้อมกัน': '🚀 Multi-Page Post',
     '🎲 ส่งเข้าเพจอัตโนมัติ': '🎲 Auto-Assign Pages',
     'เลือกทั้งหมด': 'Select All',
     'ยังไม่มีคลิปในหมวดนี้': 'No clips in this category',
+    'เลือกโฟลเดอร์ด้านบน เมื่อสร้างวิดีโอเสร็จ ระบบจะเซฟ .mp4 + .json พร้อมแคปชั่นมาที่นี่อัตโนมัติ': 'Select an output folder above; generated .mp4 + .json clips appear here automatically.',
     'ตารางโพสต์': 'Post Schedule',
     'เลือก 0 คลิป': '0 clips selected',
     '📌 ส่งเข้าเพจนี้': '📌 Assign to This Page',
     'หรือ': 'or',
     '🎲 สุ่มเข้าทุกเพจ': '🎲 Distribute Randomly',
+    'โพสต์เลย ทยอยลง': 'Post Now (Staggered)',
+    'ตั้งเวลาเริ่ม': 'Schedule Start',
+    'ห่าง': 'Interval',
+    'นาที': 'min',
     '🚀 โพสต์': '🚀 Post',
     '↩ ส่งกลับคลัง': '↩ Move to Library',
     '✨ คิดแคปชั่นใหม่': '✨ Regenerate Caption',
@@ -51,9 +62,13 @@
     '＋ เพิ่มเพจ': '+ Add Page',
     'ทดสอบ Token': 'Test Token',
     'เพจที่เชื่อมอยู่': 'Connected Pages',
+    'ปิดใช้งานชั่วคราว = ระบบจะไม่ส่งคลิปเข้าเพจนี้ ไม่โพสต์ลงเพจนี้ และเพจนี้จะไม่แสดงในหน้ารอโพสต์ คลิปเดิมของเพจยังอยู่ เปิดอีกครั้งก็กลับมาเหมือนเดิม': 'Paused pages are excluded from auto-assignment and publishing while keeping existing clips intact.',
     'การโพสต์': 'Posting Settings',
     'ระยะห่างระหว่างคลิปในเพจเดียวกัน (นาที)': 'Interval Between Posts per Page (minutes)',
+    'ต่ำสุด 1 นาที (Facebook จำกัดไม่ให้เพจเดียวโพสต์ 10 คลิปใน 5 นาที) · แนะนำ 15–30 นาที เพื่อลดโอกาสโดนจำกัดการมองเห็น': 'Minimum 1 min; 15–30 min recommended to avoid reach throttling.',
     'จัดการไฟล์วิดีโอหลังโพสต์สำเร็จ': 'Post-Publish File Handling',
+    'ย้ายลงถังขยะ (ลบเองหลัง 24 ชม.)': 'Move to trash (auto-delete after 24h)',
+    'ลบทิ้งทันทีหลังโพสต์': 'Delete immediately after posting',
     'บันทึกการตั้งค่าโพสต์': 'Save Posting Settings',
     'การสร้างวิดีโอ': 'Video Generation',
     'AI คิดแคปชั่น': 'AI Captioning',
@@ -69,6 +84,24 @@
     'ใช้ Selection & Prompt แบบ AI_Spite (กำหนดสไตล์/ตัวละคร/ฉาก/เสียง/ข้อความได้)': 'Use AI_Spite style/character/scene prompts',
     'โหมดข้อความบนภาพ/คลิป': 'Text Overlay Mode',
     'คำสั่งเพิ่มเติม (Extra Prompt — ไม่บังคับ)': 'Extra Prompt (Optional)',
+    'ค่าที่บันทึกจะจำไว้ใน extension และใช้กับงานที่ยังไม่ได้เริ่มสร้างคลิป': 'Saved settings persist in extension storage for upcoming jobs.',
+    'บันทึก': 'Save',
+    'เลือกผู้ให้บริการ AI แล้วใส่ API Key ของเจ้านั้น — ถ้าเว้นว่างไว้ ระบบจะใช้เทมเพลตแคปชั่นสำรองจากข้อมูลสินค้าแทน': 'Choose an AI provider and enter your API Key (falls back to built-in templates if blank).',
+    'โมเดล Gemini': 'Gemini Model',
+    'หากโมเดลที่เลือกติดโควตาหรือล่ม ระบบจะสลับไปใช้โมเดล Gemini สำรองให้อัตโนมัติ': 'Automatically falls back to backup Gemini models on quota/transient errors.',
+    'โมเดล OpenAI': 'OpenAI Model',
+    'พิมพ์ชื่อโมเดลอื่นที่บัญชีใช้ได้ก็ได้': 'You can enter any model supported by your account.',
+    'โมเดล OpenRouter': 'OpenRouter Model',
+    'ตัวอย่างแคปชั่นที่ต้องการ (AI จะคิดแคปชั่นตามรูปแบบนี้)': 'Sample Caption Style (AI mimics this format)',
+    'ค่าเริ่มต้น': 'Default',
+    'วางตัวอย่างแคปชั่นสไตล์ที่ชอบได้เลย — หากไม่ได้ใส่ API Key ระบบจะใช้แคปชั่น Default ปัจจุบันแทน': 'Paste a sample caption style (uses default template if no API Key is set).',
+    'ทดสอบสร้างแคปชั่น': 'Test Caption Generation',
+    'คืนค่าตัวอย่างเริ่มต้น': 'Restore Default Sample',
+    '📁 เลือกโฟลเดอร์ปลายทาง': '📁 Choose Output Folder',
+    '🗑️ เคลียร์แคช (0)': '🗑️ Clear Cache (0)',
+    'ยังไม่ได้เลือกโฟลเดอร์': 'No folder selected',
+    'รูปคนรีวิว = เจนรูปคนถือสินค้าจากรูป Shopee ก่อน · ฉาก 1 = คลิปแรก · ฉาก 2 = คลิปต่อจากคลิปแรก': 'Presenter photo = generated before video · Scene 1 = clip 1 · Scene 2 = continuation clip',
+    'จำนวนงาน Meta AI ที่รันพร้อมกัน (1–10 ช่อง)': 'Concurrent Meta AI jobs (1–10)',
     '1. Prompt วางแผน (ส่งพร้อมรูปสินค้า)': '1. Planning Prompt (with Product Image)',
     '2. Prompt ฉาก 1': '2. Scene 1 Prompt',
     '3. Prompt ฉาก 2': '3. Scene 2 Prompt',
@@ -79,6 +112,11 @@
     'ข้อความการทำงานและ error ล่าสุด': 'Recent Activity & Error Logs',
     'ล้าง Log': 'Clear Log',
     'ล้างประวัติ': 'Clear History',
+    'ทุกออเดอร์ที่เคยกดเริ่มทำ เรียงจากล่าสุด — ยังอยู่แม้ลบงานออกจากคิวแล้ว': 'All started orders sorted newest first (retained even if removed from queue).',
+    'เลขออเดอร์': 'Order ID',
+    'ชื่อสินค้า': 'Product Name',
+    'เวลาเริ่มงาน': 'Started At',
+    'ยังไม่มีประวัติ — งานจะขึ้นที่นี่เมื่อกดเริ่ม': 'No history yet — jobs appear here once started.',
     'แคปชั่น': 'Caption',
     'ชื่อคลิป': 'Clip Title',
     'คัดลอก': 'Copy',
@@ -86,6 +124,10 @@
     'ปิด': 'Close',
     '✏️ แก้ไข': '✏️ Edit',
     'ยกเลิก': 'Cancel',
+    '⚠️ API ไม่ตอบสนองหรือเงินหมด': '⚠️ API Unreachable or Out of Credits',
+    'API ไม่ตอบสนองหรือ เงินหมด ต้องการใช้แบบไม่ใช้ API หรือไม่': 'API is unreachable or out of credits. Switch to offline template mode?',
+    'หยุดเพื่อตรวจสอบ API': 'Stop & Check API',
+    'ใช้แบบไม่ใช้ API (เทมเพลตสำรอง)': 'Use Offline Template Fallback',
   };
 
   const PLACEHOLDER_DICT = {
@@ -93,37 +135,42 @@
     'วางลิงก์ Shopee — วางหลายลิงก์ได้ ระบบแยกให้เอง': 'Paste Shopee URLs (multiple links supported)',
     'ค้นหาชื่อสินค้า / เลขออเดอร์': 'Search product name or order ID',
     'ค้นหาเลขออเดอร์ / ชื่อสินค้า / ลิงก์': 'Search order ID, product name, or link',
+    'เช่น 102938475610293': 'e.g. 102938475610293',
+    'เช่น เน้นโทนอบอุ่น หรือระบุจุดที่อยากให้พูดเพิ่ม...': 'e.g. Warm tone or specific highlights to mention...',
+    'วางตัวอย่างแคปชั่นที่อยากให้ AI เขียนตาม...': 'Paste a sample caption for the AI to follow...',
   };
 
   const origText = new WeakMap();
   const origPh = new WeakMap();
   let lang = localStorage.getItem(STORAGE_KEY) === 'th' ? 'th' : 'en';
+  let applying = false;
 
   function translateTree(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const tag = node.parentElement?.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE') continue;
-      if (!origText.has(node)) origText.set(node, node.nodeValue);
-      const raw = origText.get(node);
-      const trimmed = raw.trim();
-      if (!trimmed) continue;
-      if (lang === 'en' && DICT[trimmed]) {
-        node.nodeValue = raw.replace(trimmed, DICT[trimmed]);
-      } else if (lang === 'th') {
-        node.nodeValue = raw;
+    applying = true;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const tag = node.parentElement?.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') continue;
+        if (!origText.has(node)) origText.set(node, node.nodeValue);
+        const raw = origText.get(node);
+        const trimmed = raw.trim();
+        if (!trimmed) continue;
+        if (lang === 'en' && DICT[trimmed]) {
+          node.nodeValue = raw.replace(trimmed, DICT[trimmed]);
+        } else if (lang === 'th') {
+          node.nodeValue = raw;
+        }
       }
+      root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
+        if (!origPh.has(el)) origPh.set(el, el.getAttribute('placeholder') || '');
+        const rawPh = origPh.get(el);
+        el.setAttribute('placeholder', lang === 'en' && PLACEHOLDER_DICT[rawPh] ? PLACEHOLDER_DICT[rawPh] : rawPh);
+      });
+    } finally {
+      applying = false;
     }
-    root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
-      if (!origPh.has(el)) origPh.set(el, el.getAttribute('placeholder') || '');
-      const rawPh = origPh.get(el);
-      if (lang === 'en' && PLACEHOLDER_DICT[rawPh]) {
-        el.setAttribute('placeholder', PLACEHOLDER_DICT[rawPh]);
-      } else if (lang === 'th') {
-        el.setAttribute('placeholder', rawPh);
-      }
-    });
   }
 
   function applyLang(next) {
@@ -155,5 +202,8 @@
       document.getElementById('vso-lang-en').addEventListener('click', () => applyLang('en'));
     }
     applyLang(lang);
+    new MutationObserver(() => {
+      if (!applying && lang === 'en') translateTree(document.body);
+    }).observe(document.body, { childList: true, subtree: true });
   });
 })();

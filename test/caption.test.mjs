@@ -12,7 +12,7 @@ const product = { title: "พัดลม USB", price: 199 };
 const url = "https://shopee.co.th/x";
 
 // --- settings -> options
-assert.deepEqual(captionAiOptions({}), { provider: "gemini", apiKey: "", model: "gemini-2.5-flash" });
+assert.deepEqual(captionAiOptions({}), { provider: "gemini", apiKey: "", model: CAPTION_PROVIDERS.gemini.defaultModel });
 assert.deepEqual(
   captionAiOptions({ captionProvider: "openai", openaiApiKey: "sk-1", openaiModel: "" }),
   { provider: "openai", apiKey: "sk-1", model: CAPTION_PROVIDERS.openai.defaultModel },
