@@ -24,6 +24,17 @@
     'Prompt แต่ละฉาก': 'Scene Prompts',
     'ฉาก 1 = คลิปแรก 10 วิ (Omni Flash + รูปสินค้า) · ฉาก 2 = คลิปต่อ 10 วิ (ต่อจากคลิปแรก) — งานที่เริ่มสร้างคลิปไปแล้วจะใช้ prompt เดิมของมัน': 'Scene 1 = Initial 10s clip · Scene 2 = Continuation 10s clip (active jobs keep their original prompt)',
     'ล้าง Log': 'Clear Log',
+    'VSO_ai สั่งงาน Flow ผ่าน extension': 'VSO_ai controls Google Flow via the extension',
+    'ใน Chrome Profile ที่ล็อกอิน Flow ไว้ — ใช้กับ flow.google.com เท่านั้น ไม่ยุ่งกับ Shopee หรือเว็บอื่น': 'in the Chrome Profile signed into Flow — used only on flow.google.com, never touches Shopee or other sites',
+    'เปิด Chrome ด้วย Profile ที่จะใช้ แล้วไปที่': 'Open Chrome with your target profile and go to',
+    'เปิด': 'Enable',
+    '(มุมขวาบน) แล้วกด': '(top right) then click',
+    'เลือกโฟลเดอร์': 'Select Folder',
+    'เปิด flow.google.com ใน Profile นั้นและล็อกอิน — สถานะมุมขวาบนจะเป็นสีเขียว': 'Open flow.google.com in that profile and sign in — the top-right status will turn green',
+    'ถ้ามีการอัปเดตไฟล์ extension ให้กด Reload ที่การ์ด extension ใน': 'If the extension files are updated, click Reload on the extension card in',
+    'ใส่รายละเอียดสินค้าต่อท้าย prompt อัตโนมัติ': 'Auto-append product details to prompt',
+    '(ถ้า prompt มี': '(if prompt contains',
+    'จะใส่ตรงนั้นแทน)': 'it will be inserted there instead)',
   };
 
   const origText = new WeakMap();

@@ -128,6 +128,31 @@
     'API ไม่ตอบสนองหรือ เงินหมด ต้องการใช้แบบไม่ใช้ API หรือไม่': 'API is unreachable or out of credits. Switch to offline template mode?',
     'หยุดเพื่อตรวจสอบ API': 'Stop & Check API',
     'ใช้แบบไม่ใช้ API (เทมเพลตสำรอง)': 'Use Offline Template Fallback',
+    'ต้องมีสิทธิ์': 'Requires permission',
+    'และ': 'and',
+    'ใช้ Selection & Prompt แบบ AI_Spite (กำหนดสไตล์/ตัวละคร/ฉาก/เสียง/ข้อความได้)': 'Use AI_Spite-style Selection & Prompt (customize style, character, scene, voice, and text)',
+    'openrouter.ai · รวมหลายโมเดล': 'openrouter.ai · Multi-Model Hub',
+    'gemini-2.5-flash (แนะนำ — เร็วและประหยัด)': 'gemini-2.5-flash (Recommended — Fast & Cost-effective)',
+    'gemini-2.5-flash-lite (เบาและเร็วสุด)': 'gemini-2.5-flash-lite (Lightweight & Fastest)',
+    'gemini-3.5-flash-lite (รุ่นใหม่ — เร็วและประหยัด)': 'gemini-3.5-flash-lite (New — Fast & Cost-effective)',
+    'ใช้ชื่อแบบ': 'Use format',
+    'ผู้ให้บริการ/โมเดล': 'provider/model',
+    'ตามหน้า openrouter.ai/models': 'as listed on openrouter.ai/models',
+    'เลือกโฟลเดอร์บนเครื่องเพื่อให้ระบบเซฟวิดีโอคู่กับไฟล์': 'Select a local folder to save videos alongside metadata files',
+    '(เก็บแคปชั่นและลิงก์สินค้า) และดึงมาแสดงในหน้า': '(storing captions & product links) and display them in',
+    'รอโพสต์': 'Ready to Post',
+    '· คลิปที่โพสต์แล้วจะย้ายไปโฟลเดอร์': '· Posted clips move to folder',
+    'และลบอัตโนมัติหลัง 24 ชม.': 'and auto-delete after 24 hrs.',
+    'ใส่': 'Use',
+    '{{ชื่อสินค้า}}': '{{product_name}}',
+    'แทนตำแหน่งชื่อสินค้า': 'as placeholder for product name',
+    '{{ลิงก์สินค้า}}': '{{product_link}}',
+    'แทนตำแหน่งลิงก์สินค้า': 'as placeholder for product link',
+    'แต่ละช่องจะเปิด/ใช้แท็บ': 'Each slot opens/reuses a separate',
+    'แยกกันคนละแท็บอัตโนมัติ (พอได้ฉาก 2 แล้วปลดล็อกแท็บไปเริ่มงานถัดไปทันทีระหว่างรอรวมคลิป)': 'tab automatically (unlocking immediately after Scene 2 while merging)',
+    'ระบบจะบันทึกไฟล์': 'Settings are automatically saved to',
+    '(รวมโมเดล, Prompt, AI API, Facebook API) ลงในโฟลเดอร์ที่เลือกไว้ให้อัตโนมัติทุกครั้งที่กดบันทึก — หาก Extension มีปัญหาหรือลงใหม่ สามารถกดดึงค่าจากโฟลเดอร์เดิมกลับมาใช้ได้ทันที': '(models, prompts, AI API, Facebook API) in your chosen folder on every save so you can restore them anytime.',
+    'ลิงก์สินค้า': 'Product Link',
   };
 
   const PLACEHOLDER_DICT = {
@@ -138,6 +163,9 @@
     'เช่น 102938475610293': 'e.g. 102938475610293',
     'เช่น เน้นโทนอบอุ่น หรือระบุจุดที่อยากให้พูดเพิ่ม...': 'e.g. Warm tone or specific highlights to mention...',
     'วางตัวอย่างแคปชั่นที่อยากให้ AI เขียนตาม...': 'Paste a sample caption for the AI to follow...',
+    'วางแผนสร้างคลิป AI โฆษณาความยาว 20 วิ 2 ฉากต่อกัน ขนาดวิดีโอ 9:16 เสียงภาษาไทย ฉากแรกอย่าพึ่งมีป้ายขึ้น ให้ไปขึ้นท้ายฉาก 2\nสินค้า : {{ลิงก์สินค้า}}\n{{ชื่อสินค้า}}\n\nวางแผนเฉยๆ อย่าพึ่งทำคลิป': 'Plan a 20s 2-scene AI ad video (9:16, Thai audio). No text banner in Scene 1; show CTA banner at end of Scene 2.\nProduct: {{ลิงก์สินค้า}}\n{{ชื่อสินค้า}}\n\nPlan only, do not generate yet.',
+    'สร้างวิดีโอฉาก 1 ตามแผนข้างบนได้เลย ขนาดวิดีโอ 9:16 เสียงพูดภาษาไทย ขอแบบสมเหตุสมผลกับสินค้าในรูป': 'Generate Scene 1 video following the plan above (9:16, Thai narration, realistic product usage).',
+    'สร้างวิดีโอฉาก 2 ต่อจากฉาก 1 ตามแผนข้างบนได้เลย สินค้าตัวเดิม ฉากเดิม ตัวละครเดิม ขนาดวิดีโอ 9:16 เสียงพูดภาษาไทย วิดีโอสถานการณ์ควรต่อจากฉากที่ 1 ส่วนท้ายคลิปขึ้นป้ายข้อความตามแผน': 'Generate Scene 2 continuing from Scene 1 (same product, scene, character, 9:16, Thai narration, end with CTA banner).',
   };
 
   const origText = new WeakMap();
