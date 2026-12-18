@@ -51,9 +51,9 @@ export function buildFallbackCaption(product = {}, url = "") {
 
 /** Caption providers. OpenAI and OpenRouter share the chat-completions format. */
 export const CAPTION_PROVIDERS = {
-  gemini: { label: "Google Gemini", defaultModel: "gemini-2.5-flash" },
+  gemini: { label: "Google Gemini", defaultModel: "gemini-3.5-flash-lite" },
   openai: { label: "OpenAI", defaultModel: "gpt-4o-mini" },
-  openrouter: { label: "OpenRouter", defaultModel: "google/gemini-2.5-flash" },
+  openrouter: { label: "OpenRouter", defaultModel: "google/gemini-3.5-flash-lite" },
 };
 
 /** The provider, key and model to use, from the saved settings. */
