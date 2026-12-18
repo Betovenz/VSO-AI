@@ -283,7 +283,9 @@ export async function submitExtend({ projectId, prompt, sourceMediaId, sceneId, 
 
 // ------------------------------------------------------------------ poll + URL
 export function parsePoll(result, mediaId) {
-  const rows = Array.isArray(result?.[2]) ? result[2] : [];
+  const rows = Array.isArray(result?.[0]) && Array.isArray(result[0][0])
+    ? result[0]
+    : (Array.isArray(result?.[2]) ? result[2] : []);
   const row = rows.find((item) => Array.isArray(item) && item[0] === mediaId) || rows[0];
   const statusField = row?.[5]?.[8];
   const code = Array.isArray(statusField) ? Number(statusField[0]) : NaN;
@@ -299,7 +301,12 @@ export function parsePoll(result, mediaId) {
 }
 
 export async function pollVideo(projectId, mediaId, signal) {
-  return parsePoll(await rpc("jwpduf", [null, null, [[mediaId]]], { sourcePath: projectPath(projectId), signal }), mediaId);
+  try {
+    return parsePoll(await rpc("iFxMud", [[mediaId], null, null, [1]], { sourcePath: projectPath(projectId), signal }), mediaId);
+  } catch (err) {
+    if (err?.definitive || signal?.aborted) throw err;
+    return parsePoll(await rpc("jwpduf", [null, null, [[mediaId]]], { sourcePath: projectPath(projectId), signal }), mediaId);
+  }
 }
 
 const isVideoUrl = (s) => s.startsWith("https://flow-content.google/video/");
